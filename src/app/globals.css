@@ -1,26 +1,59 @@
 @import "tailwindcss";
 
+/*
+ * Teal Roofing design tokens. Swap the brand in one place.
+ * Light mode only in Phase 1; tokens are named so a dark theme can be added later.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --brand: #0b7f80; /* buttons, focus rings: 4.9:1 with white */
+  --brand-hover: #096c6d;
+  --brand-ink: #087575; /* teal text on white: 5.3:1 */
+  --brand-bright: #3cc4c4; /* accents on ink only */
+  --brand-art: #14a3a3; /* logo teal: dots, bars, art */
+  --ink: #0f1a1c;
+  --surface: #ffffff;
+  --canvas: #f4f6f6;
+  --line: #e3e8e8;
+  --line-strong: #cfd8d8;
+  --muted: #5b6b6e;
+  --danger: #c4321c;
+  --danger-soft: #fdecea;
+  --danger-ink: #8e1f12;
+  --success: #17683d;
+  --success-soft: #e8f6ee;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-bright: var(--brand-bright);
+  --color-brand-art: var(--brand-art);
+  --color-ink: var(--ink);
+  --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-muted: var(--muted);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
