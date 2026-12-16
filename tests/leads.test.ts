@@ -1,0 +1,110 @@
+import { describe, expect, it } from "vitest";
+import { CLOSED_STATUSES, CLOSER_STATUSES, OPEN_STATUSES, SETTER_STATUSES, groupOf } from "@/config/statuses";
+import { toLead, toRowPatch, type LeadRow } from "@/data/leads";
+import { alertsFor, daysInStatus, needsClaimFollowUp } from "@/domain/rules/alerts";
+import { fromLocalInput, toLocalInput } from "@/lib/format";
+
+const now = new Date("2026-12-14T18:00:00Z");
+const row = (over: Partial<LeadRow> = {}): LeadRow => ({
+  id: "u1",
+  lead_number: "TR-1001",
+  name: "Tristen Clark",
+  phone: "(816) 896-2792",
+  email: null,
+  street: "7655 N Everton Ave",
+  city: "Kansas City",
+  state: "MO",
+  zip: "64152",
+  setter_status: "Contingency Signed",
+  closer_status: "Contingency Signed",
+  setter: "Tim Schoenecker",
+  closer: "Brandon Hunter",
+  lead_source: "Not recorded",
+  carrier: null,
+  claim_number: null,
+  inspection_at: null,
+  next_step: null,
+  photos_url: null,
+  setter_notes: [],
+  closer_notes: [
+    { id: "n1", text: "old", author_id: null, author_name: "Monday", at: "2026-12-01T00:00:00Z" },
+    { id: "n2", text: "new", author_id: "p1", author_name: "Test Closer", at: "2026-12-10T00:00:00Z" },
+  ],
+  files: null,
+  setter_status_changed_at: "2026-11-24T18:15:43Z",
+  closer_status_changed_at: "2026-12-09T22:56:15Z",
+  created_at: "2026-11-24T18:15:43Z",
+  updated_at: "2026-12-14T00:00:00Z",
+  ...over,
+});
+
+describe("statuses match Monday and the database", () => {
+  it("has every Monday group once", () => {
+    expect(SETTER_STATUSES).toHaveLength(10);
+    expect(CLOSER_STATUSES).toHaveLength(19);
+    expect(new Set(CLOSER_STATUSES).size).toBe(19);
+  });
+  it("splits closer statuses into board columns and closed ones", () => {
+    expect(OPEN_STATUSES.length + CLOSED_STATUSES.length).toBe(CLOSER_STATUSES.length);
+    expect(OPEN_STATUSES[0]).toBe("Contingency Signed");
+    expect(OPEN_STATUSES).not.toContain("Paid");
+    for (const s of CLOSER_STATUSES) expect(groupOf(s).color).toMatch(/^#/);
+  });
+});
+
+describe("rows → leads", () => {
+  it("maps columns and puts the newest note first", () => {
+    const l = toLead(row());
+    expect(l.number).toBe("TR-1001");
+    expect(l.closerStatus).toBe("Contingency Signed");
+    expect(l.closerNotes.map((n) => n.text)).toEqual(["new", "old"]);
+    expect(l.files).toEqual([]);
+  });
+  it("turns screen edits into column updates, blanks into empty", () => {
+    expect(toRowPatch({ claimNumber: " 01-010 ", carrier: "", closerStatus: "Claim Filed" })).toEqual({
+      claim_number: "01-010",
+      carrier: null,
+      closer_status: "Claim Filed",
+    });
+    expect(() => toRowPatch({ name: "  " })).toThrow();
+  });
+});
+
+describe("alerts", () => {
+  it("flags a signed contingency with no claim # after 2 days", () => {
+    const l = toLead(row());
+    expect(daysInStatus(l, now)).toBe(4);
+    expect(needsClaimFollowUp(l, now)).toBe(true);
+    expect(needsClaimFollowUp(toLead(row({ claim_number: "123" })), now)).toBe(false);
+  });
+  it("flags leads stuck over 10 days, but never closed ones or setter-only leads", () => {
+    const stuck = toLead(row({ closer_status: "Supplement", closer_status_changed_at: "2026-11-30T00:00:00Z" }));
+    const paid = toLead(row({ closer_status: "Paid", closer_status_changed_at: "2026-11-01T00:00:00Z" }));
+    const setterOnly = toLead(row({ setter_status: "No Show", closer_status: null, closer_status_changed_at: null }));
+    expect(alertsFor([stuck, paid, setterOnly], now).map((a) => a.lead.closerStatus)).toEqual(["Supplement"]);
+  });
+});
+
+describe("inspection time box (Kansas City time)", () => {
+  it("round-trips through the datetime box", () => {
+    expect(toLocalInput("2026-12-15T17:00:00Z")).toBe("2026-12-15T11:00");
+    expect(fromLocalInput("2026-12-15T11:00")).toBe("2026-12-15T17:00:00.000Z");
+    expect(fromLocalInput("2026-07-01T11:00")).toBe("2026-07-01T16:00:00.000Z"); // daylight time
+    expect(fromLocalInput("")).toBeNull();
+  });
+});
+
+describe("claim chain on the lead profile (the 8 design steps)", () => {
+  it("puts every Monday closer status under one of the 8 steps", async () => {
+    const { STAGES, stageIndexOf, nextCloserStatus } = await import("@/config/statuses");
+    expect(STAGES).toHaveLength(8);
+    expect(stageIndexOf("Adjuster Met")).toBe(1); // under Claim Filed
+    expect(stageIndexOf("Deposit Collected")).toBe(3); // under Supplementing
+    expect(stageIndexOf("Paid")).toBe(8); // all done
+    expect(stageIndexOf(null)).toBe(0);
+    for (const s of CLOSER_STATUSES) expect(stageIndexOf(s)).toBeGreaterThanOrEqual(0);
+    expect(nextCloserStatus("Claim Filed")).toBe("Adjuster Scheduled");
+    expect(nextCloserStatus("Invoiced")).toBe("Paid");
+    expect(nextCloserStatus("Paid")).toBeNull();
+  });
+});

@@ -22,15 +22,14 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           Teal Roofing · Operating system
         </div>
         <div className="relative my-10 flex max-w-[460px] flex-col gap-4">
-          <p className="text-[34px] font-bold leading-[1.1] tracking-tight sm:text-[44px]">
-            Every claim, from signed contingency to final invoice.
+          <p className="text-[38px] font-bold leading-[1.1] tracking-tight sm:text-[52px]">
+            Roof Looking Rough? <span className="text-brand-art">Call the Duck.</span>
           </p>
           <p className="text-base leading-normal text-[#B8C8CA]">
             Pipeline, checklists, files and follow-ups for the whole crew, in one place.
           </p>
-          <p className="mt-2 text-[15px] font-semibold text-brand-bright">Roof looking rough? Call the duck!</p>
         </div>
-        <div className="relative text-xs text-[#8FA3A5]">© {new Date().getFullYear()} Teal Roofing · Plano, TX</div>
+        <div className="relative text-xs text-[#8FA3A5]">© {new Date().getFullYear()} Teal Roofing · Kansas City, KS & MO</div>
       </section>
 
       <section className="flex flex-[1_1_440px] items-center justify-center px-6 py-12">

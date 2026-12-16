@@ -1,0 +1,131 @@
+/**
+ * Statuses, named exactly like the Monday groups. The database has the same
+ * lists (enums `setter_status` and `closer_status`); add a value there first,
+ * then here.
+ */
+
+export const SETTER_STATUSES = [
+  "New Leads",
+  "No Answer",
+  "Inspection Set",
+  "Needs Reschedule",
+  "No Show",
+  "Inspection Ran",
+  "No Damage Found",
+  "Not Interested",
+  "Dead Lead",
+  "Contingency Signed",
+] as const;
+export type SetterStatus = (typeof SETTER_STATUSES)[number];
+
+export const CLOSER_STATUSES = [
+  "Contingency Signed",
+  "Claim Filed",
+  "Adjuster Scheduled",
+  "Adjuster Met",
+  "Approved",
+  "Scope Review",
+  "Supplement",
+  "Deposit Collected",
+  "Materials Ordered",
+  "Install Scheduled",
+  "Installed",
+  "Final Walkthrough",
+  "Collecting",
+  "Invoiced",
+  "Paid",
+  "Completed",
+  "Closed",
+  "Denied",
+  "Cancelled",
+] as const;
+export type CloserStatus = (typeof CLOSER_STATUSES)[number];
+
+/** Finished or dead jobs. They leave the board and show with "Show closed". */
+export const CLOSED_STATUSES: readonly CloserStatus[] = ["Paid", "Completed", "Closed", "Denied", "Cancelled"];
+/** Columns on the pipeline board, in order. */
+export const OPEN_STATUSES: readonly CloserStatus[] = CLOSER_STATUSES.filter((s) => !CLOSED_STATUSES.includes(s));
+
+export function isClosed(s: CloserStatus | null): boolean {
+  return s !== null && CLOSED_STATUSES.includes(s);
+}
+
+/** Groups give the board its colour bands. */
+const GROUP_OF: Record<CloserStatus, { name: string; color: string }> = (() => {
+  const g = (name: string, color: string, list: CloserStatus[]) => list.map((s) => [s, { name, color }] as const);
+  return Object.fromEntries([
+    ...g("Signed", "#0B7F80", ["Contingency Signed"]),
+    ...g("Insurance", "#2563EB", ["Claim Filed", "Adjuster Scheduled", "Adjuster Met", "Approved", "Scope Review"]),
+    ...g("Supplement", "#7C3AED", ["Supplement", "Deposit Collected"]),
+    ...g("Install", "#D97706", ["Materials Ordered", "Install Scheduled", "Installed", "Final Walkthrough"]),
+    ...g("Money", "#16A34A", ["Collecting", "Invoiced", "Paid", "Completed"]),
+    ...g("Closed", "#8E9B9D", ["Closed"]),
+    ...g("Lost", "#C2410C", ["Denied", "Cancelled"]),
+  ]) as Record<CloserStatus, { name: string; color: string }>;
+})();
+
+export function groupOf(s: CloserStatus): { name: string; color: string } {
+  return GROUP_OF[s];
+}
+
+export const SETTER_STATUS_COLOR: Record<SetterStatus, string> = {
+  "New Leads": "#2563EB",
+  "No Answer": "#8E9B9D",
+  "Inspection Set": "#0B7F80",
+  "Needs Reschedule": "#D97706",
+  "No Show": "#C2410C",
+  "Inspection Ran": "#7C3AED",
+  "No Damage Found": "#8E9B9D",
+  "Not Interested": "#8E9B9D",
+  "Dead Lead": "#5B6B6E",
+  "Contingency Signed": "#16A34A",
+};
+
+/**
+ * The 8 steps of the claim chain on the lead profile (the original design).
+ * Each Monday closer status sits under one of them.
+ */
+export const STAGES = [
+  { name: "Contingency Signed", color: "#64748B" },
+  { name: "Claim Filed", color: "#3B82F6" },
+  { name: "Estimate Received", color: "#8B5CF6" },
+  { name: "Supplementing", color: "#D97706" },
+  { name: "Schedule Job", color: "#0E9C9C" },
+  { name: "Pending Install", color: "#EA580C" },
+  { name: "Installed", color: "#16A34A" },
+  { name: "Invoice", color: "#0F1A1C" },
+] as const;
+
+const STAGE_OF: Record<CloserStatus, number> = {
+  "Contingency Signed": 0,
+  "Claim Filed": 1,
+  "Adjuster Scheduled": 1,
+  "Adjuster Met": 1,
+  Approved: 2,
+  "Scope Review": 2,
+  Supplement: 3,
+  "Deposit Collected": 3,
+  "Materials Ordered": 4,
+  "Install Scheduled": 5,
+  Installed: 6,
+  "Final Walkthrough": 6,
+  Collecting: 7,
+  Invoiced: 7,
+  Paid: 8, // past the last step: everything done
+  Completed: 8,
+  Closed: 8,
+  Denied: 1,
+  Cancelled: 0,
+};
+
+/** Index into STAGES (8 = all done). Leads without a closer status are at 0. */
+export function stageIndexOf(s: CloserStatus | null): number {
+  return s ? STAGE_OF[s] : 0;
+}
+
+/** The next closer status in the list (for the "Move to" button), if any. */
+export function nextCloserStatus(s: CloserStatus | null): CloserStatus | null {
+  if (!s) return "Contingency Signed";
+  const i = OPEN_STATUSES.indexOf(s);
+  return i >= 0 ? (OPEN_STATUSES[i + 1] ?? "Paid") : null;
+}
