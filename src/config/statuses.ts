@@ -19,12 +19,12 @@ export const SETTER_STATUSES = [
 export type SetterStatus = (typeof SETTER_STATUSES)[number];
 
 export const CLOSER_STATUSES = [
+  "On Hold",
   "Contingency Signed",
   "Claim Filed",
   "Adjuster Scheduled",
-  "Adjuster Met",
-  "Approved",
-  "Scope Review",
+  "Adjuster Met Waiting",
+  "Approved/Scope Review",
   "Supplement",
   "Deposit Collected",
   "Materials Ordered",
@@ -32,7 +32,6 @@ export const CLOSER_STATUSES = [
   "Installed",
   "Final Walkthrough",
   "Collecting",
-  "Invoiced",
   "Paid",
   "Completed",
   "Closed",
@@ -41,24 +40,39 @@ export const CLOSER_STATUSES = [
 ] as const;
 export type CloserStatus = (typeof CLOSER_STATUSES)[number];
 
-/** Finished or dead jobs. They leave the board and show with "Show closed". */
-export const CLOSED_STATUSES: readonly CloserStatus[] = ["Paid", "Completed", "Closed", "Denied", "Cancelled"];
-/** Columns on the pipeline board, in order. */
+/** Paused jobs: a column only in the board's "On hold" tab. */
+export const ON_HOLD: CloserStatus = "On Hold";
+
+/** Finished or dead jobs. They leave the board and show in the list with "Show closed". */
+export const CLOSED_STATUSES: readonly CloserStatus[] = ["Paid", "Completed", "Closed", "Denied"];
+
+/**
+ * Columns on the pipeline board, left to right: On Hold (On hold tab only),
+ * the working statuses, then Cancelled on the far right.
+ */
 export const OPEN_STATUSES: readonly CloserStatus[] = CLOSER_STATUSES.filter((s) => !CLOSED_STATUSES.includes(s));
+/** Board columns in the "All jobs" view (no On Hold). */
+export const BOARD_STATUSES: readonly CloserStatus[] = OPEN_STATUSES.filter((s) => s !== ON_HOLD);
 
 export function isClosed(s: CloserStatus | null): boolean {
   return s !== null && CLOSED_STATUSES.includes(s);
+}
+
+/** Being worked right now: signed, not on hold, not cancelled, not finished. */
+export function isActive(s: CloserStatus | null): boolean {
+  return s !== null && s !== ON_HOLD && s !== "Cancelled" && !isClosed(s);
 }
 
 /** Groups give the board its colour bands. */
 const GROUP_OF: Record<CloserStatus, { name: string; color: string }> = (() => {
   const g = (name: string, color: string, list: CloserStatus[]) => list.map((s) => [s, { name, color }] as const);
   return Object.fromEntries([
+    ...g("Paused", "#B45309", ["On Hold"]),
     ...g("Signed", "#0B7F80", ["Contingency Signed"]),
-    ...g("Insurance", "#2563EB", ["Claim Filed", "Adjuster Scheduled", "Adjuster Met", "Approved", "Scope Review"]),
+    ...g("Insurance", "#2563EB", ["Claim Filed", "Adjuster Scheduled", "Adjuster Met Waiting", "Approved/Scope Review"]),
     ...g("Supplement", "#7C3AED", ["Supplement", "Deposit Collected"]),
     ...g("Install", "#D97706", ["Materials Ordered", "Install Scheduled", "Installed", "Final Walkthrough"]),
-    ...g("Money", "#16A34A", ["Collecting", "Invoiced", "Paid", "Completed"]),
+    ...g("Money", "#16A34A", ["Collecting", "Paid", "Completed"]),
     ...g("Closed", "#8E9B9D", ["Closed"]),
     ...g("Lost", "#C2410C", ["Denied", "Cancelled"]),
   ]) as Record<CloserStatus, { name: string; color: string }>;
@@ -97,12 +111,12 @@ export const STAGES = [
 ] as const;
 
 const STAGE_OF: Record<CloserStatus, number> = {
+  "On Hold": 0, // paused: the chain shows where it would pick up
   "Contingency Signed": 0,
   "Claim Filed": 1,
   "Adjuster Scheduled": 1,
-  "Adjuster Met": 1,
-  Approved: 2,
-  "Scope Review": 2,
+  "Adjuster Met Waiting": 1,
+  "Approved/Scope Review": 2,
   Supplement: 3,
   "Deposit Collected": 3,
   "Materials Ordered": 4,
@@ -110,7 +124,6 @@ const STAGE_OF: Record<CloserStatus, number> = {
   Installed: 6,
   "Final Walkthrough": 6,
   Collecting: 7,
-  Invoiced: 7,
   Paid: 8, // past the last step: everything done
   Completed: 8,
   Closed: 8,
@@ -123,9 +136,11 @@ export function stageIndexOf(s: CloserStatus | null): number {
   return s ? STAGE_OF[s] : 0;
 }
 
-/** The next closer status in the list (for the "Move to" button), if any. */
+/** The next closer status in the normal flow (for the "Move to" button). None for paused, cancelled or finished jobs. */
 export function nextCloserStatus(s: CloserStatus | null): CloserStatus | null {
   if (!s) return "Contingency Signed";
-  const i = OPEN_STATUSES.indexOf(s);
-  return i >= 0 ? (OPEN_STATUSES[i + 1] ?? "Paid") : null;
+  if (!isActive(s)) return null;
+  const flow: readonly CloserStatus[] = BOARD_STATUSES.filter((x) => x !== "Cancelled");
+  const i = flow.indexOf(s);
+  return flow[i + 1] ?? "Paid";
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLOSED_STATUSES, CLOSER_STATUSES, OPEN_STATUSES, SETTER_STATUSES, groupOf } from "@/config/statuses";
+import { BOARD_STATUSES, CLOSED_STATUSES, CLOSER_STATUSES, OPEN_STATUSES, SETTER_STATUSES, groupOf } from "@/config/statuses";
 import { toLead, toRowPatch, type LeadRow } from "@/data/leads";
 import { alertsFor, daysInStatus, needsClaimFollowUp } from "@/domain/rules/alerts";
 import { fromLocalInput, toLocalInput } from "@/lib/format";
@@ -41,12 +41,15 @@ const row = (over: Partial<LeadRow> = {}): LeadRow => ({
 describe("statuses match Monday and the database", () => {
   it("has every Monday group once", () => {
     expect(SETTER_STATUSES).toHaveLength(10);
-    expect(CLOSER_STATUSES).toHaveLength(19);
-    expect(new Set(CLOSER_STATUSES).size).toBe(19);
+    expect(CLOSER_STATUSES).toHaveLength(18);
+    expect(new Set(CLOSER_STATUSES).size).toBe(18);
   });
   it("splits closer statuses into board columns and closed ones", () => {
     expect(OPEN_STATUSES.length + CLOSED_STATUSES.length).toBe(CLOSER_STATUSES.length);
-    expect(OPEN_STATUSES[0]).toBe("Contingency Signed");
+    expect(OPEN_STATUSES[0]).toBe("On Hold"); // far left, On hold tab only
+    expect(OPEN_STATUSES.at(-1)).toBe("Cancelled"); // far right
+    expect(BOARD_STATUSES[0]).toBe("Contingency Signed"); // All jobs: no On Hold column
+    expect(BOARD_STATUSES).not.toContain("On Hold");
     expect(OPEN_STATUSES).not.toContain("Paid");
     for (const s of CLOSER_STATUSES) expect(groupOf(s).color).toMatch(/^#/);
   });
@@ -81,7 +84,9 @@ describe("alerts", () => {
     const stuck = toLead(row({ closer_status: "Supplement", closer_status_changed_at: "2026-11-30T00:00:00Z" }));
     const paid = toLead(row({ closer_status: "Paid", closer_status_changed_at: "2026-11-01T00:00:00Z" }));
     const setterOnly = toLead(row({ setter_status: "No Show", closer_status: null, closer_status_changed_at: null }));
-    expect(alertsFor([stuck, paid, setterOnly], now).map((a) => a.lead.closerStatus)).toEqual(["Supplement"]);
+    const held = toLead(row({ closer_status: "On Hold", closer_status_changed_at: "2026-11-01T00:00:00Z" }));
+    const cancelled = toLead(row({ closer_status: "Cancelled", closer_status_changed_at: "2026-11-01T00:00:00Z" }));
+    expect(alertsFor([stuck, paid, setterOnly, held, cancelled], now).map((a) => a.lead.closerStatus)).toEqual(["Supplement"]);
   });
 });
 
@@ -98,13 +103,16 @@ describe("claim chain on the lead profile (the 8 design steps)", () => {
   it("puts every Monday closer status under one of the 8 steps", async () => {
     const { STAGES, stageIndexOf, nextCloserStatus } = await import("@/config/statuses");
     expect(STAGES).toHaveLength(8);
-    expect(stageIndexOf("Adjuster Met")).toBe(1); // under Claim Filed
+    expect(stageIndexOf("Adjuster Met Waiting")).toBe(1); // under Claim Filed
+    expect(stageIndexOf("Approved/Scope Review")).toBe(2); // under Estimate Received
     expect(stageIndexOf("Deposit Collected")).toBe(3); // under Supplementing
     expect(stageIndexOf("Paid")).toBe(8); // all done
     expect(stageIndexOf(null)).toBe(0);
     for (const s of CLOSER_STATUSES) expect(stageIndexOf(s)).toBeGreaterThanOrEqual(0);
     expect(nextCloserStatus("Claim Filed")).toBe("Adjuster Scheduled");
-    expect(nextCloserStatus("Invoiced")).toBe("Paid");
+    expect(nextCloserStatus("Collecting")).toBe("Paid");
     expect(nextCloserStatus("Paid")).toBeNull();
+    expect(nextCloserStatus("On Hold")).toBeNull();
+    expect(nextCloserStatus("Cancelled")).toBeNull();
   });
 });

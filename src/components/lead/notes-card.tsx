@@ -1,18 +1,53 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 import type { Lead } from "@/domain/types";
 import { fullDate, relative } from "@/lib/format";
 import { useLeads } from "@/components/leads/leads-provider";
 import { initials } from "@/components/pipeline/lead-card";
+import { ActivityFeed } from "./activity-feed";
 import { Card } from "./card";
 
 type Kind = "closer" | "setter";
+type Tab = "activity" | Kind;
 
-/** Notes & activity, as in the design, with the setter's and the closer's notes as two tabs. */
+/** Notes & activity, as in the design: the job's activity and messages, then the closer's and the setter's notes. */
 export function NotesActivity({ lead, onChange }: { lead: Lead; onChange: (l: Lead) => void }) {
+  // Opening a job from the bell (?activity=…) always lands on the Activity tab.
+  const highlight = useSearchParams().get("activity");
+  const [picked, setPicked] = useState<{ tab: Tab; for: string | null }>({ tab: "activity", for: highlight });
+  const tab: Tab = picked.for === highlight ? picked.tab : "activity";
+
+  return (
+    <Card title="Notes & activity">
+      <div role="tablist" aria-label="Notes and activity" className="flex rounded-lg bg-[#E9EEEE] p-[3px]">
+        {(["activity", "closer", "setter"] as const).map((k) => {
+          const on = k === tab;
+          const count = k === "setter" ? lead.setterNotes.length : k === "closer" ? lead.closerNotes.length : null;
+          return (
+            <button
+              key={k}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setPicked({ tab: k, for: highlight })}
+              className={`h-9 flex-1 whitespace-nowrap rounded-md px-2 text-[13px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand ${on ? "bg-surface font-semibold shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-[#3E4C4F] hover:text-ink"}`}
+            >
+              {k === "activity" ? "Activity" : k === "closer" ? "Closer notes" : "Setter notes"}
+              {count !== null && <span className="tabular-nums opacity-70"> {count}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {tab === "activity" ? <ActivityFeed lead={lead} highlight={highlight} /> : <NotesList key={tab} lead={lead} kind={tab} onChange={onChange} />}
+    </Card>
+  );
+}
+
+/** One person's notes: a box to add one, then the list. */
+function NotesList({ lead, kind, onChange }: { lead: Lead; kind: Kind; onChange: (l: Lead) => void }) {
   const { api, notify, now, leads } = useLeads();
-  const [kind, setKind] = useState<Kind>(lead.closerStatus ? "closer" : "setter");
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
   const fieldId = useId();
@@ -38,26 +73,7 @@ export function NotesActivity({ lead, onChange }: { lead: Lead; onChange: (l: Le
   }
 
   return (
-    <Card title="Notes & activity">
-      <div role="tablist" aria-label="Whose notes" className="flex rounded-lg bg-[#E9EEEE] p-[3px]">
-        {(["closer", "setter"] as const).map((k) => {
-          const on = k === kind;
-          const count = k === "setter" ? lead.setterNotes.length : lead.closerNotes.length;
-          return (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={on}
-              onClick={() => setKind(k)}
-              className={`h-9 flex-1 rounded-md px-3 text-[13px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-brand ${on ? "bg-surface font-semibold shadow-[0_1px_2px_rgba(0,0,0,.06)]" : "text-[#3E4C4F] hover:text-ink"}`}
-            >
-              {k === "closer" ? "Closer notes" : "Setter notes"} <span className="tabular-nums opacity-70">{count}</span>
-            </button>
-          );
-        })}
-      </div>
-
+    <>
       <form onSubmit={save} className="relative flex flex-col gap-2">
         <label htmlFor={fieldId} className="sr-only">
           Add a {kind} note
@@ -112,6 +128,6 @@ export function NotesActivity({ lead, onChange }: { lead: Lead; onChange: (l: Le
           ))}
         </ol>
       )}
-    </Card>
+    </>
   );
 }

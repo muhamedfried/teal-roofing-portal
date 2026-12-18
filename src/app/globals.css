@@ -89,3 +89,15 @@ body {
   --animate-check: check 0.15s ease-out;
   --animate-drawer-in: drawer-in 0.18s ease-out;
 }
+
+/* A message opened from the bell flashes once. */
+@keyframes activity-flash {
+  0%, 35% { background-color: #fdecd3; }
+  100% { background-color: transparent; }
+}
+.activity-flash {
+  animation: activity-flash 2.4s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity-flash { animation: none; background-color: #fdecd3; }
+}

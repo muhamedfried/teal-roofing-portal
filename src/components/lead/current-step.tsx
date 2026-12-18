@@ -29,7 +29,15 @@ export function CurrentStep({ lead, onMove }: { lead: Lead; onMove: (to: CloserS
       </Placeholder>
 
       <div className="flex flex-wrap items-center gap-3 border-t border-[#EEF2F2] pt-3.5">
-        <p className="min-w-[220px] flex-1 text-[13px] text-muted">{next ? `When this step is done, move it to ${next}.` : "This job is finished."}</p>
+        <p className="min-w-[220px] flex-1 text-[13px] text-muted">
+          {next
+            ? `When this step is done, move it to ${next}.`
+            : lead.closerStatus === "On Hold"
+              ? "This job is on hold. Pick a status at the top to pick it back up."
+              : lead.closerStatus === "Cancelled"
+                ? "This job was cancelled."
+                : "This job is finished."}
+        </p>
         {next && (
           <button
             type="button"

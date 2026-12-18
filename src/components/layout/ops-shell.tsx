@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { signOut } from "@/app/login/actions";
 import { useLeads } from "@/components/leads/leads-provider";
-import { isClosed } from "@/config/statuses";
+import { isActive } from "@/config/statuses";
 import { alertsFor } from "@/domain/rules/alerts";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -70,7 +70,7 @@ function Sidebar({ className = "", onClose }: { className?: string; onClose?: ()
   const { viewer, leads, now, loading } = useLeads();
   const pathname = usePathname();
   const alertCount = loading ? null : alertsFor(leads, now).length;
-  const openJobs = leads.filter((l) => l.closerStatus && !isClosed(l.closerStatus)).length;
+  const openJobs = leads.filter((l) => isActive(l.closerStatus)).length;
   const isOwner = viewer.role === "owner";
 
   return (

@@ -1,5 +1,5 @@
 import { ALERTS, type AlertConfig } from "@/config/alerts";
-import { isClosed } from "@/config/statuses";
+import { isActive } from "@/config/statuses";
 import type { Lead } from "@/domain/types";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -20,7 +20,7 @@ export function needsClaimFollowUp(lead: Lead, now: Date, cfg: AlertConfig = ALE
 }
 
 export function isStuck(lead: Lead, now: Date, cfg: AlertConfig = ALERTS): boolean {
-  return lead.closerStatus !== null && !isClosed(lead.closerStatus) && daysInStatus(lead, now) > cfg.stuckAfterDays;
+  return isActive(lead.closerStatus) && daysInStatus(lead, now) > cfg.stuckAfterDays;
 }
 
 export type LeadAlert = { kind: "claim_follow_up" | "stuck"; severity: "high" | "medium"; lead: Lead };

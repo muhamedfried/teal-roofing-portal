@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/session";
 import { canAccess, homeFor, LOGIN_PATH } from "@/domain/roles";
 import { LeadsProvider, type Viewer } from "@/components/leads/leads-provider";
 import { OpsShell } from "@/components/layout/ops-shell";
+import { NotificationsProvider } from "@/components/notifications/notifications-provider";
 
 /** Everything under /ops: owners, managers, closers and ops staff only. */
 export default async function OpsLayout({ children }: { children: ReactNode }) {
@@ -15,7 +16,9 @@ export default async function OpsLayout({ children }: { children: ReactNode }) {
 
   return (
     <LeadsProvider viewer={viewer}>
-      <OpsShell>{children}</OpsShell>
+      <NotificationsProvider>
+        <OpsShell>{children}</OpsShell>
+      </NotificationsProvider>
     </LeadsProvider>
   );
 }

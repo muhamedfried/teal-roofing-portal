@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { COMPANY } from "@/config/company";
-import { CLOSER_STATUSES, groupOf, isClosed, OPEN_STATUSES } from "@/config/statuses";
+import { NotificationBell } from "@/components/notifications/notification-bell";
+import { BOARD_STATUSES, CLOSER_STATUSES, groupOf, isActive, isClosed, ON_HOLD, OPEN_STATUSES } from "@/config/statuses";
 import { alertsFor, daysInStatus, isOverdue } from "@/domain/rules/alerts";
 import type { Lead } from "@/domain/types";
 import { useLeads } from "@/components/leads/leads-provider";
@@ -11,8 +12,8 @@ import { ListTable } from "./list-table";
 import { NeedsAttention } from "./side-panels";
 import type { CardDensity } from "./lead-card";
 
-type SavedView = "all" | "mine" | "overdue";
-type SortKey = "days" | "updated" | "name";
+type SavedView = "all" | "hold" | "mine" | "overdue";
+type SortKey = "newest" | "days" | "updated" | "name";
 type Prefs = {
   view: "board" | "list";
   saved: SavedView;
@@ -26,8 +27,10 @@ type Prefs = {
   showClosed: boolean;
 };
 
-const DEFAULTS: Prefs = { view: "board", saved: "all", setter: "", closer: "", carrier: "", status: "", sort: "days", density: "comfortable", hideEmpty: false, showClosed: false };
-const PREFS_KEY = "tr.pipeline.prefs.v2";
+const DEFAULTS: Prefs = { view: "board", saved: "all", setter: "", closer: "", carrier: "", status: "", sort: "newest", density: "comfortable", hideEmpty: false, showClosed: false };
+const PREFS_KEY = "tr.pipeline.prefs.v3";
+/** Settings saved before "Newest first" existed: kept, except the old default sort. */
+const OLD_PREFS_KEY = "tr.pipeline.prefs.v2";
 
 /** Pipeline view settings, remembered between visits in this browser. */
 const prefsStore = (() => {
@@ -37,7 +40,9 @@ const prefsStore = (() => {
     if (current) return current;
     try {
       const raw = localStorage.getItem(PREFS_KEY);
-      const stored = raw ? (JSON.parse(raw) as Partial<Prefs>) : {};
+      const old = raw ? null : localStorage.getItem(OLD_PREFS_KEY);
+      const stored: Partial<Prefs> = raw ? JSON.parse(raw) : old ? { ...JSON.parse(old), sort: undefined } : {};
+      if (stored.sort === undefined) delete stored.sort;
       const fromUrl = new URLSearchParams(window.location.search).get("view");
       current = { ...DEFAULTS, ...stored, ...(fromUrl === "overdue" ? { saved: "overdue" as const } : {}) };
     } catch {
@@ -94,12 +99,17 @@ export function PipelineView() {
 
   const jobs = useMemo(() => all.filter((l) => l.closerStatus !== null), [all]);
   const open = useMemo(() => jobs.filter((l) => !isClosed(l.closerStatus)), [jobs]);
+  const onHold = useMemo(() => jobs.filter((l) => l.closerStatus === ON_HOLD), [jobs]);
+  const active = useMemo(() => jobs.filter((l) => isActive(l.closerStatus)), [jobs]);
+  const holdTab = prefs.saved === "hold";
   const closedStatusPicked = isClosed((prefs.status || null) as Lead["closerStatus"]);
   const includeClosed = prefs.view === "list" && (prefs.showClosed || closedStatusPicked);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (includeClosed ? jobs : open).filter((l) => {
+      // On Hold only shows in its own tab.
+      if (l.closerStatus === ON_HOLD && !holdTab) return false;
       if (prefs.saved === "overdue" && !isOverdue(l, now)) return false;
       if (prefs.saved === "mine" && !(viewer.name && (same(l.closer, viewer.name) || same(l.setter, viewer.name)))) return false;
       if (prefs.setter && !same(l.setter, prefs.setter)) return false;
@@ -112,16 +122,24 @@ export function PipelineView() {
       }
       return true;
     });
-  }, [jobs, open, includeClosed, prefs, query, now, viewer.name]);
+  }, [jobs, open, includeClosed, prefs, query, now, viewer.name, holdTab]);
 
   const sortKey = prefs.sort;
+  // "Newest first": the job that most recently entered its column sits on top.
+  const enteredAt = (l: Lead) => l.closerStatusChangedAt ?? l.createdAt;
   const sort = (a: Lead, b: Lead) =>
-    sortKey === "name" ? a.name.localeCompare(b.name) : sortKey === "updated" ? b.updatedAt.localeCompare(a.updatedAt) : daysInStatus(b, now) - daysInStatus(a, now);
+    sortKey === "name"
+      ? a.name.localeCompare(b.name)
+      : sortKey === "updated"
+        ? b.updatedAt.localeCompare(a.updatedAt)
+        : sortKey === "days"
+          ? daysInStatus(b, now) - daysInStatus(a, now)
+          : enteredAt(b).localeCompare(enteredAt(a));
 
   const filtersOn = Boolean(prefs.setter || prefs.closer || prefs.carrier || prefs.status || query);
   const alertCount = loading ? 0 : alertsFor(jobs, now).length;
-  const inGroup = (name: string) => open.filter((l) => l.closerStatus && groupOf(l.closerStatus).name === name).length;
-  const usedStatuses = new Set(open.map((l) => l.closerStatus)).size;
+  const inGroup = (name: string) => active.filter((l) => l.closerStatus && groupOf(l.closerStatus).name === name).length;
+  const usedStatuses = new Set(active.map((l) => l.closerStatus)).size;
 
   return (
     <div className="flex min-w-0 flex-1 flex-col">
@@ -146,24 +164,13 @@ export function PipelineView() {
           />
           <kbd className="hidden rounded border border-line-strong px-1.5 text-[11px] text-muted sm:inline">/</kbd>
         </label>
-        <a
-          href="#needs-attention"
-          aria-label={`Needs attention, ${alertCount} alerts`}
-          className="relative flex h-11 w-11 items-center justify-center rounded-lg border border-line-strong bg-surface hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F1A1C" strokeWidth="2" strokeLinecap="round">
-            <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.9 1.9 0 0 0 3.4 0" />
-          </svg>
-          {alertCount > 0 && (
-            <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-white">{alertCount}</span>
-          )}
-        </a>
+        <NotificationBell alertCount={alertCount} alertsHref="#needs-attention" />
       </header>
 
       <div className="flex flex-col gap-[18px] px-5 pb-10 pt-5 sm:px-7">
         <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fit,minmax(170px,1fr))]">
-          <Kpi label="Active jobs" value={loading ? null : String(open.length)} sub={`across ${usedStatuses} statuses`} />
-          <Kpi label="With insurance" value={loading ? null : String(inGroup("Insurance"))} sub="claim filed to scope review" />
+          <Kpi label="Active jobs" value={loading ? null : String(active.length)} sub={`across ${usedStatuses} statuses · ${onHold.length} on hold`} />
+          <Kpi label="With insurance" value={loading ? null : String(inGroup("Insurance"))} sub="claim filed to approved" />
           <Kpi label="Supplement & deposit" value={loading ? null : String(inGroup("Supplement"))} sub="supplement or deposit collected" />
           <Kpi label="Install" value={loading ? null : String(inGroup("Install"))} sub="materials ordered to walkthrough" />
           <div className="col-span-2 rounded-[10px] border border-line bg-surface px-4 py-3.5 sm:col-span-1">
@@ -184,6 +191,20 @@ export function PipelineView() {
             onChange={(v) => setPref({ saved: v as SavedView })}
             options={[
               { value: "all", label: "All jobs" },
+              {
+                value: "hold",
+                label: (
+                  <span className="flex items-center gap-1.5">
+                    <svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                      <path d="M9 5v14M15 5v14" />
+                    </svg>
+                    On hold
+                    <span className={`min-w-5 rounded-full px-1.5 text-[11px] font-bold tabular-nums ${onHold.length ? "bg-[#FDECD3] text-[#8A4B00]" : "bg-[#DDE3E3] text-muted"}`}>
+                      {loading ? "–" : onHold.length}
+                    </span>
+                  </span>
+                ),
+              },
               { value: "mine", label: "My jobs" },
               { value: "overdue", label: "Overdue" },
             ]}
@@ -195,7 +216,7 @@ export function PipelineView() {
             label="Status"
             value={prefs.status}
             onChange={(v) => setPref({ status: v, ...(isClosed((v || null) as Lead["closerStatus"]) ? { view: "list" as const } : {}) })}
-            options={CLOSER_STATUSES.map((s) => ({ value: s, label: isClosed(s) ? `${s} (closed)` : s }))}
+            options={CLOSER_STATUSES.filter((s) => s !== ON_HOLD).map((s) => ({ value: s, label: isClosed(s) ? `${s} (closed)` : s }))}
           />
           {filtersOn && (
             <button
@@ -213,8 +234,9 @@ export function PipelineView() {
           <Select
             label="Sort"
             value={prefs.sort}
-            onChange={(v) => setPref({ sort: (v || "days") as SortKey })}
+            onChange={(v) => setPref({ sort: (v || "newest") as SortKey })}
             options={[
+              { value: "newest", label: "Newest first" },
               { value: "days", label: "Days in status" },
               { value: "updated", label: "Recently updated" },
               { value: "name", label: "Homeowner A–Z" },
@@ -268,8 +290,26 @@ export function PipelineView() {
                 Showing {filtered.length} of {includeClosed ? jobs.length : open.length} jobs
               </p>
             )}
+            {holdTab && (
+              <div role="note" className="flex flex-wrap items-center gap-3 rounded-xl border border-[#F3D9B1] bg-[#FFF6E8] px-4 py-3">
+                <span className="flex h-8 w-8 flex-none items-center justify-center rounded-full bg-[#FDECD3] text-[#B45309]" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
+                    <path d="M9 5v14M15 5v14" />
+                  </svg>
+                </span>
+                <div className="min-w-[220px] flex-1">
+                  <p className="text-[13px] font-semibold text-[#6E3B00]">
+                    {onHold.length === 0 ? "No jobs on hold" : onHold.length === 1 ? "1 job on hold" : `${onHold.length} jobs on hold`}
+                  </p>
+                  <p className="text-xs text-[#8A5A1F]">Drag a job into On Hold to pause it, or out of it to pick it back up. On Hold only shows on this tab.</p>
+                </div>
+                <button type="button" onClick={() => setPref({ saved: "all" })} className="h-9 rounded-lg border border-[#E8C48F] bg-surface px-3 text-[13px] font-semibold text-[#6E3B00] hover:bg-[#FFFBF5]">
+                  Back to all jobs
+                </button>
+              </div>
+            )}
             {prefs.view === "board" ? (
-              <Board leads={filtered} sort={sort} density={prefs.density} loading={loading} hideEmpty={prefs.hideEmpty || filtersOn} />
+              <Board key={holdTab ? "hold" : "all"} statuses={holdTab ? OPEN_STATUSES : BOARD_STATUSES} leads={filtered} sort={sort} density={prefs.density} loading={loading} hideEmpty={prefs.hideEmpty || filtersOn} />
             ) : (
               <ListTable leads={filtered} loading={loading} />
             )}
@@ -277,7 +317,7 @@ export function PipelineView() {
         )}
 
         <NeedsAttention />
-        <p className="text-xs text-muted">{OPEN_STATUSES.length} board statuses · finished jobs (Paid, Completed, Closed, Denied, Cancelled) are in the list with &quot;Show closed&quot;.</p>
+        <p className="text-xs text-muted">{BOARD_STATUSES.length} board statuses · On Hold has its own tab · finished jobs (Paid, Completed, Closed, Denied) are in the list with &quot;Show closed&quot;.</p>
       </div>
     </div>
   );
@@ -314,7 +354,7 @@ function Kpi({ label, value, sub, tone }: { label: string; value: string | null;
   );
 }
 
-function Segmented({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+function Segmented({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: { value: string; label: ReactNode }[] }) {
   return (
     <div role="group" aria-label={label} className="flex rounded-lg bg-[#E9EEEE] p-[3px]">
       {options.map((o) => {

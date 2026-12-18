@@ -33,13 +33,14 @@ export function ClaimChain({ lead }: { lead: Lead }) {
   const current = stageIndexOf(lead.closerStatus);
   const dayN = Math.max(1, daysSince(lead.createdAt, now) + 1);
   const lost = lead.closerStatus === "Denied" || lead.closerStatus === "Cancelled";
+  const held = lead.closerStatus === "On Hold";
 
   return (
     <Card
       title="Claim status"
       aside={
-        <span className={`text-xs ${lost ? "font-semibold text-danger-ink" : "text-muted"}`}>
-          {lost ? lead.closerStatus : isClosed(lead.closerStatus) ? `${lead.closerStatus} · job finished` : `Day ${dayN} on this job`}
+        <span className={`text-xs ${lost ? "font-semibold text-danger-ink" : held ? "font-semibold text-[#B45309]" : "text-muted"}`}>
+          {lost ? lead.closerStatus : held ? `On hold · day ${dayN} on this job` : isClosed(lead.closerStatus) ? `${lead.closerStatus} · job finished` : `Day ${dayN} on this job`}
         </span>
       }
     >
@@ -47,7 +48,7 @@ export function ClaimChain({ lead }: { lead: Lead }) {
         <ol className="grid min-w-[880px] grid-cols-8">
           {STAGES.map((s, i) => {
             const state = i < current ? "done" : i === current && lead.closerStatus ? "current" : "next";
-            // The current step shows the exact Monday status (e.g. "Adjuster Met" under Claim Filed).
+            // The current step shows the exact Monday status (e.g. "Adjuster Met Waiting" under Claim Filed).
             const sub = state === "done" ? "Done" : state === "current" ? (lead.closerStatus === s.name ? "In progress" : lead.closerStatus) : "";
             return (
               <li key={s.name} title={state === "done" ? "Completed" : state === "current" ? `In progress · ${lead.closerStatus}` : "Not started"} className="flex flex-col gap-1.5" aria-current={state === "current" ? "step" : undefined}>

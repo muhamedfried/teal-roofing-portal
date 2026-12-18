@@ -10,6 +10,8 @@ import { AlertsCard, ClaimChain, EstimateCard, FinancialsCard, InsuranceCard } f
 import { FilesCard } from "./files-card";
 import { NotesActivity } from "./notes-card";
 import { EditDetailsDialog } from "./details-card";
+import { NotificationBell } from "@/components/notifications/notification-bell";
+import { alertsFor } from "@/domain/rules/alerts";
 
 export function LeadProfile({ number }: { number: string }) {
   const { leads, api, replaceLead, moveLead, notify } = useLeads();
@@ -234,28 +236,36 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 function Shell({ number, stageName, children }: { number: string; stageName?: string; children: React.ReactNode }) {
   return (
     <main className="flex flex-col gap-4 px-5 pb-12 pt-5 sm:px-7">
-      <nav aria-label="Breadcrumb" className="text-[13px] text-muted">
-        <ol className="flex flex-wrap items-center gap-1.5">
-          <li>
-            <Link href="/ops/pipeline" className="font-medium text-brand-ink hover:underline">
-              Pipeline
-            </Link>
-          </li>
-          {stageName && (
-            <>
-              <li aria-hidden="true">/</li>
-              <li>{stageName}</li>
-            </>
-          )}
-          <li aria-hidden="true">/</li>
-          <li aria-current="page" className="text-ink">
-            {number}
-          </li>
-        </ol>
-      </nav>
+      <div className="flex items-center gap-3">
+        <nav aria-label="Breadcrumb" className="min-w-0 flex-1 text-[13px] text-muted">
+          <ol className="flex flex-wrap items-center gap-1.5">
+            <li>
+              <Link href="/ops/pipeline" className="font-medium text-brand-ink hover:underline">
+                Pipeline
+              </Link>
+            </li>
+            {stageName && (
+              <>
+                <li aria-hidden="true">/</li>
+                <li>{stageName}</li>
+              </>
+            )}
+            <li aria-hidden="true">/</li>
+            <li aria-current="page" className="text-ink">
+              {number}
+            </li>
+          </ol>
+        </nav>
+        <ShellBell />
+      </div>
       {children}
     </main>
   );
+}
+
+function ShellBell() {
+  const { leads, now, loading } = useLeads();
+  return <NotificationBell alertCount={loading ? 0 : alertsFor(leads, now).length} />;
 }
 
 function ProfileSkeleton({ number }: { number: string }) {

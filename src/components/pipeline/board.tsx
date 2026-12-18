@@ -14,13 +14,15 @@ import {
   type DragEndEvent,
   type KeyboardCoordinateGetter,
 } from "@dnd-kit/core";
-import { groupOf, OPEN_STATUSES, type CloserStatus } from "@/config/statuses";
+import { groupOf, ON_HOLD, type CloserStatus } from "@/config/statuses";
 import { daysInStatus } from "@/domain/rules/alerts";
 import type { Lead } from "@/domain/types";
 import { useLeads } from "@/components/leads/leads-provider";
 import { DraggableLeadCard, LeadCard, LeadCardSkeleton, type CardDensity } from "./lead-card";
 
 type Props = {
+  /** Columns, left to right. */
+  statuses: readonly CloserStatus[];
   leads: Lead[];
   sort: (a: Lead, b: Lead) => number;
   density: CardDensity;
@@ -46,7 +48,7 @@ const columnKeyboardCoordinates: KeyboardCoordinateGetter = (event, { context, c
 };
 
 /** One column per open closer status, like the Monday groups. Any card can go to any column. */
-export function Board({ leads, sort, density, loading, hideEmpty }: Props) {
+export function Board({ statuses, leads, sort, density, loading, hideEmpty }: Props) {
   const { now, moveLead } = useLeads();
   const [activeId, setActiveId] = useState<string | null>(null);
   const [settledId, setSettledId] = useState<string | null>(null);
@@ -59,14 +61,14 @@ export function Board({ leads, sort, density, loading, hideEmpty }: Props) {
   );
 
   const byStatus = useMemo(() => {
-    const m = new Map<CloserStatus, Lead[]>(OPEN_STATUSES.map((s) => [s, []]));
+    const m = new Map<CloserStatus, Lead[]>(statuses.map((s) => [s, []]));
     for (const l of leads) if (l.closerStatus) m.get(l.closerStatus)?.push(l);
     for (const list of m.values()) list.sort(sort);
     return m;
-  }, [leads, sort]);
+  }, [leads, sort, statuses]);
 
   // While dragging, every column shows so the card can go anywhere.
-  const columns = OPEN_STATUSES.filter((s) => !hideEmpty || loading || active || (byStatus.get(s)?.length ?? 0) > 0);
+  const columns = statuses.filter((s) => s === ON_HOLD || !hideEmpty || loading || active || (byStatus.get(s)?.length ?? 0) > 0);
 
   const nameOf = (id: string | number) => leads.find((l) => l.id === id)?.name ?? "Lead";
   const announcements: Announcements = {
@@ -127,7 +129,16 @@ function Column({
   const { setNodeRef, isOver } = useDroppable({ id: status });
   const group = groupOf(status);
   const oldest = leads.reduce((m, l) => Math.max(m, daysInStatus(l, now)), 0);
-  const tone = isOver ? "bg-[#DDF0F0] shadow-[inset_0_0_0_2px_#0B7F80]" : dragging ? "bg-[#EAF5F5]" : "bg-[#EBEFEF]";
+  const hold = status === ON_HOLD;
+  const tone = isOver
+    ? hold
+      ? "bg-[#FDECD3] shadow-[inset_0_0_0_2px_#B45309]"
+      : "bg-[#DDF0F0] shadow-[inset_0_0_0_2px_#0B7F80]"
+    : hold
+      ? "bg-[#FFF6E8] shadow-[inset_0_0_0_1px_#F3D9B1]"
+      : dragging
+        ? "bg-[#EAF5F5]"
+        : "bg-[#EBEFEF]";
 
   return (
     <section
@@ -152,7 +163,9 @@ function Column({
           <LeadCardSkeleton />
         </>
       ) : leads.length === 0 ? (
-        <p className="px-2 py-6 text-center text-xs text-muted">{dragging ? "Drop here" : "Nobody here"}</p>
+        <p className="px-2 py-6 text-center text-xs text-muted">
+          {hold ? (dragging ? "Drop here to pause this job" : "No jobs on hold. Drag a job here to pause it.") : dragging ? "Drop here" : "Nobody here"}
+        </p>
       ) : (
         leads.map((lead) => <DraggableLeadCard key={lead.id} lead={lead} now={now} density={density} settled={settledId === lead.id} />)
       )}

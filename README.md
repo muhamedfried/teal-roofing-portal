@@ -13,7 +13,7 @@ npm run dev
 
 Open http://localhost:3000. You'll be sent to `/login`.
 
-`.env.local` already points at the Supabase project **Teal Roofing Portal** (`gifbroqbvdnvjbznezig`). It holds only the public (publishable) key. Never add the service-role key to this app.
+`.env.local` already points at the Supabase project **Teal Roofing Portal** (`wubghognmmoubjtsqsml`). It holds only the public (publishable) key. Never add the service-role key to this app.
 
 ## How sign-in works
 
