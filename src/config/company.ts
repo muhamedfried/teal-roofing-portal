@@ -5,3 +5,15 @@ export const COMPANY = {
   fiveStarReviews: 312,
   timeZone: "America/Chicago",
 } as const;
+
+/** Printed on invoices (from teal-roofing.com, Dec 2026). Change it here and new invoices use it. */
+export const COMPANY_INFO = {
+  name: "Teal Roofing LLC",
+  street: "6706 NW Lawson Ln",
+  cityLine: "Parkville, MO 64152",
+  phone: "(816) 500-7797",
+  email: "aiden@teal-roofing.com",
+  website: "teal-roofing.com",
+  /** Small copy of the logo for PDFs. */
+  logo: "/brand/logo-invoice.png",
+} as const;

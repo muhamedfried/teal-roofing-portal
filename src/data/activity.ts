@@ -6,7 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
  * go through post_lead_message(); nobody can write these tables directly.
  */
 
-export type ActivityKind = "message" | "status" | "edit" | "file" | "form";
+export type ActivityKind = "message" | "status" | "edit" | "file" | "form" | "invoice";
 
 export type Activity = {
   id: string;
@@ -177,6 +177,9 @@ export function describeAction(a: Activity, fmtDate: (iso: string) => string): {
       text: m.action === "removed" ? `removed ${m.name} from ${folder}` : `added ${m.name} to ${folder}`,
       details: [],
     };
+  }
+  if (a.kind === "invoice") {
+    return { text: `made the ${m.kind === "final" ? "final" : "deposit"} invoice ${m.number}`, details: [] };
   }
   if (a.kind === "form") {
     const form = m.form === "closer" ? "closer form" : "setter form";

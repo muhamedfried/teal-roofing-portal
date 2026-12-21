@@ -278,6 +278,11 @@ const ACTION_ICON: Record<string, { bg: string; fg: string; path: string }> = {
     fg: "#B45309",
     path: "M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5",
   },
+  invoice: {
+    bg: "#E8F0FE",
+    fg: "#0B7F80",
+    path: "M7 3h10v18l-2.5-1.5L12 21l-2.5-1.5L7 21zM10 8h4M10 12h4",
+  },
   form: {
     bg: "#E7F6EC",
     fg: "#16A34A",

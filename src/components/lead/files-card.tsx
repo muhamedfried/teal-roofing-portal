@@ -2,9 +2,11 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { FILE_FOLDERS, type FileFolder, type Lead, type LeadFile } from "@/domain/types";
+import { money } from "@/data/invoices";
 import { relative } from "@/lib/format";
 import { useLeads } from "@/components/leads/leads-provider";
 import { Card } from "./card";
+import type { InvoicesState } from "./use-invoices";
 
 const FOLDERS = FILE_FOLDERS;
 const ACCEPT = ".pdf,.jpg,.jpeg,.png,.heic,.esx,.xml,application/pdf,image/*";
@@ -67,7 +69,7 @@ const folderStore = (() => {
 })();
 
 /** Job files & photos, as in the design: folder tabs, drop zone, tiles. Files are stored with the lead. */
-export function FilesCard({ lead, onChange }: { lead: Lead; onChange: (l: Lead) => void }) {
+export function FilesCard({ lead, onChange, invoices }: { lead: Lead; onChange: (l: Lead) => void; invoices: InvoicesState }) {
   const { api, notify, now } = useLeads();
   const folder = useSyncExternalStore(folderStore.subscribe, folderStore.get, () => "All" as const);
   const [dragOver, setDragOver] = useState(false);
@@ -79,6 +81,8 @@ export function FilesCard({ lead, onChange }: { lead: Lead; onChange: (l: Lead) 
   const setFolder = folderStore.set;
 
   const shown = lead.files.filter((f) => folder === "All" || f.folder === folder);
+  // Invoices made in the portal live in their own private storage (owner and ops only).
+  const invoiceFiles = folder === "All" || folder === "Invoices" ? invoices.list : [];
 
   async function upload(list: FileList | File[]) {
     const files = [...list];
@@ -128,7 +132,8 @@ export function FilesCard({ lead, onChange }: { lead: Lead; onChange: (l: Lead) 
       <div role="tablist" aria-label="Folders" className="flex flex-wrap gap-1.5">
         {(["All", ...FOLDERS] as const).map((f) => {
           const on = folder === f;
-          const count = f === "All" ? lead.files.length : lead.files.filter((x) => x.folder === f).length;
+          const count =
+            (f === "All" ? lead.files.length : lead.files.filter((x) => x.folder === f).length) + (f === "All" || f === "Invoices" ? invoices.list.length : 0);
           return (
             <button
               key={f}
@@ -160,13 +165,49 @@ export function FilesCard({ lead, onChange }: { lead: Lead; onChange: (l: Lead) 
         {uploading > 0 ? "Uploading…" : <>Drop files here{folder !== "All" ? ` to add them to ${folder}` : ""} · PDF, JPG, PNG, HEIC, Xactimate (.esx), EagleView</>}
       </div>
 
-      {shown.length === 0 ? (
+      {shown.length === 0 && invoiceFiles.length === 0 ? (
         <p className="py-4 text-center text-[13px] text-muted">
           No files in {folder === "All" ? "this job" : folder} yet.
           {lead.photosUrl && (folder === "All" || folder === "Photos") ? " Photos are in CompanyCam (link above)." : ""}
+          {folder === "Invoices" && !invoices.canInvoice && invoices.kinds.length > 0
+            ? ` ${invoices.kinds.map((k) => k.number).join(", ")} ${invoices.kinds.length === 1 ? "was" : "were"} made; only owners and ops can open invoices.`
+            : ""}
         </p>
       ) : (
         <ul className="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
+          {invoiceFiles.map((inv) => (
+            <li key={inv.id} className="flex flex-col overflow-hidden rounded-xl border border-[#BFE0E0] bg-surface">
+              <div className="relative flex h-24 flex-col items-center justify-center gap-0.5 bg-[#EAF5F5] text-brand-ink">
+                <span className="text-xs font-bold uppercase">Invoice</span>
+                <span className="text-[15px] font-bold tabular-nums text-ink">{money(inv.total)}</span>
+                <span className="absolute left-2 top-2 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-[#3E4C4F]">{inv.kind === "deposit" ? "Deposit" : "Final"}</span>
+              </div>
+              <div className="flex flex-1 flex-col gap-0.5 px-2.5 py-2">
+                <p className="truncate text-[13px] font-semibold" title={`${inv.number} · ${inv.title}`}>
+                  {inv.number} · {inv.title}
+                </p>
+                <p className="truncate text-[11px] text-muted">
+                  {relative(inv.createdAt, now)} · {inv.createdByName}
+                </p>
+                <div className="mt-1.5 flex gap-1">
+                  {inv.url ? (
+                    <>
+                      <a href={inv.url} target="_blank" rel="noreferrer" className="flex h-8 items-center rounded-md px-2 text-xs font-semibold text-brand-ink hover:bg-[#F0F8F8]">
+                        Open
+                      </a>
+                      <a href={`${inv.url}&download=${encodeURIComponent(`Invoice ${inv.number} ${lead.name}.pdf`)}`} className="flex h-8 items-center rounded-md px-2 text-xs font-semibold text-brand-ink hover:bg-[#F0F8F8]">
+                        Download
+                      </a>
+                    </>
+                  ) : (
+                    <span className="flex h-8 items-center px-2 text-xs text-danger-ink" title="The invoice was saved but its PDF didn't upload">
+                      PDF missing
+                    </span>
+                  )}
+                </div>
+              </div>
+            </li>
+          ))}
           {shown.map((f) => {
             const kind = kindOf(f.name);
             const isImage = (kind === "jpg" || kind === "png") && f.url;

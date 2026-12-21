@@ -10,6 +10,9 @@ import { AlertsCard, ClaimChain, EstimateCard, FinancialsCard, InsuranceCard } f
 import { FilesCard } from "./files-card";
 import { NotesActivity } from "./notes-card";
 import { EditDetailsDialog } from "./details-card";
+import { InvoiceDialog } from "./invoice-dialog";
+import { useInvoices } from "./use-invoices";
+import { invoiceStepFor } from "@/data/invoices";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { alertsFor } from "@/domain/rules/alerts";
 
@@ -19,8 +22,10 @@ export function LeadProfile({ number }: { number: string }) {
   const [fresh, setFresh] = useState<Lead | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "missing" | "error">("loading");
   const [editing, setEditing] = useState(false);
+  const [invoicing, setInvoicing] = useState(false);
   // The status lives in the shared list (so a move, or its Undo, shows here and on the board at once).
   const lead = fresh && fromList ? { ...fresh, ...pickStatus(fromList) } : (fresh ?? fromList);
+  const invoices = useInvoices(lead);
 
   // Always read the latest copy (with links to open files), even if the list already has one.
   useEffect(() => {
@@ -201,9 +206,9 @@ export function LeadProfile({ number }: { number: string }) {
           <div className="lg:hidden">
             <NotesActivity lead={lead} onChange={apply} />
           </div>
-          <CurrentStep lead={lead} onMove={(to) => setStatus(to)} />
+          <CurrentStep lead={lead} onMove={(to) => setStatus(to)} invoices={invoices} onInvoice={() => setInvoicing(true)} />
           <EstimateCard />
-          <FilesCard lead={lead} onChange={apply} />
+          <FilesCard lead={lead} onChange={apply} invoices={invoices} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
           <InsuranceCard lead={lead} onEdit={() => setEditing(true)} />
@@ -216,6 +221,15 @@ export function LeadProfile({ number }: { number: string }) {
       </div>
 
       {editing && <EditDetailsDialog lead={lead} onClose={() => setEditing(false)} onSave={(edit) => save(edit, "Saved")} />}
+      {invoicing && invoiceStepFor(lead.closerStatus) && (
+        <InvoiceDialog
+          lead={lead}
+          kind={invoiceStepFor(lead.closerStatus)!.kind}
+          defaultTitle={invoiceStepFor(lead.closerStatus)!.title}
+          invoices={invoices}
+          onClose={() => setInvoicing(false)}
+        />
+      )}
     </Shell>
   );
 }

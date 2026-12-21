@@ -106,9 +106,16 @@ export function LeadsProvider({ viewer, children }: { viewer: Viewer; children: 
       };
       notify({ tone: "default", title: `${before.name} moved to ${to}`, undo });
 
-      save(to).then(replaceLead, () => {
+      save(to).then(replaceLead, (e: unknown) => {
         setLeads((list) => list.map((l) => (l.id === id ? before : l)));
-        notify({ tone: "error", title: "That move didn't save", body: `${before.name} is back in ${before.closerStatus ?? "the setter list"}. Try again.` });
+        const reason = e && typeof e === "object" && "message" in e ? String((e as { message: unknown }).message) : "";
+        // The database explains rules it enforces (like the invoice lock); show that instead of "try again".
+        const rule = /invoice/i.test(reason) ? reason : null;
+        notify({
+          tone: "error",
+          title: rule ? "Not yet" : "That move didn't save",
+          body: rule ? `${rule} ${before.name} stays in ${before.closerStatus}.` : `${before.name} is back in ${before.closerStatus ?? "the setter list"}. Try again.`,
+        });
       });
     },
     [api, notify, replaceLead],
