@@ -116,6 +116,7 @@ describe("invoice lines in the feed", () => {
   it("names the invoice but never the amount", () => {
     const r = describeAction(a({ kind: "invoice", meta: { kind: "deposit", number: "TR-1023-1" } }), () => "");
     expect(r.text).toBe("made the deposit invoice TR-1023-1");
+    expect(describeAction(a({ kind: "invoice", meta: { kind: "walkthrough", number: "TR-1023-3" } }), () => "").text).toBe("made the walkthrough invoice TR-1023-3");
     expect(JSON.stringify(r)).not.toMatch(/\$/);
   });
 });

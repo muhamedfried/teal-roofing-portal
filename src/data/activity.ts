@@ -179,7 +179,7 @@ export function describeAction(a: Activity, fmtDate: (iso: string) => string): {
     };
   }
   if (a.kind === "invoice") {
-    return { text: `made the ${m.kind === "final" ? "final" : "deposit"} invoice ${m.number}`, details: [] };
+    return { text: `made the ${m.kind === "final" || m.kind === "walkthrough" ? m.kind : "deposit"} invoice ${m.number}`, details: [] };
   }
   if (a.kind === "form") {
     const form = m.form === "closer" ? "closer form" : "setter form";

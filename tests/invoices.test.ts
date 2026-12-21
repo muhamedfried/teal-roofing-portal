@@ -26,6 +26,8 @@ describe("invoice money", () => {
   it("knows which invoice each step needs", () => {
     expect(invoiceStepFor("Approved/Scope Review")?.kind).toBe("deposit");
     expect(invoiceStepFor("Installed")?.kind).toBe("final");
+    expect(invoiceStepFor("Final Walkthrough")?.kind).toBe("walkthrough");
+    expect(invoiceStepFor("Collecting")).toBeNull();
     expect(invoiceStepFor("Supplement")).toBeNull();
   });
   it("maps database rows (numbers come back as text)", () => {

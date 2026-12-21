@@ -22,7 +22,7 @@ export function CurrentStep({
   onInvoice: () => void;
 }) {
   const next = nextCloserStatus(lead.closerStatus);
-  // Approved/Scope Review needs the deposit invoice, Installed the final one, before the job moves on.
+  // Approved/Scope Review needs the deposit invoice, Installed the final one and Final Walkthrough the walkthrough one, before the job moves on.
   const step = invoiceStepFor(lead.closerStatus);
   const invoiced = step ? invoices.has(step.kind) : true;
   const made = step ? invoices.kinds.filter((k) => k.kind === step.kind).map((k) => k.number) : [];

@@ -101,3 +101,12 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .activity-flash { animation: none; background-color: #fdecd3; }
 }
+
+/* Pipeline board: its sideways scrollbar sits on top (board-top-scrollbar); the board's own one is hidden. */
+.board-no-scrollbar { scrollbar-width: none; }
+.board-no-scrollbar::-webkit-scrollbar { display: none; }
+.board-top-scrollbar { height: 12px; }
+.board-top-scrollbar::-webkit-scrollbar { height: 10px; }
+.board-top-scrollbar::-webkit-scrollbar-track { background: #e3e9e9; border-radius: 9999px; }
+.board-top-scrollbar::-webkit-scrollbar-thumb { background: #b9c6c6; border-radius: 9999px; }
+.board-top-scrollbar::-webkit-scrollbar-thumb:hover { background: #9db0b0; }

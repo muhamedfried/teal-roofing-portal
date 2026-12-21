@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { COMPANY, COMPANY_INFO } from "@/config/company";
-import { money, parseMoney, sumItems, type Invoice, type InvoiceKind } from "@/data/invoices";
+import { INVOICE_KIND_NAME, INVOICE_STEPS, money, parseMoney, sumItems, type Invoice, type InvoiceKind } from "@/data/invoices";
 import type { Lead } from "@/domain/types";
 import { addressLines, buildInvoicePdf } from "@/lib/invoice-pdf";
 import { useLeads } from "@/components/leads/leads-provider";
@@ -18,10 +18,14 @@ function today(): string {
 function startingRows(kind: InvoiceKind, invoices: Invoice[]): Row[] {
   if (kind === "deposit") return [{ key: 1, description: "Roof replacement - deposit", amount: "" }];
   const rows: Row[] = [{ key: 1, description: "Roof replacement - job total", amount: "" }];
-  // A final invoice starts by crediting the deposit invoice(s); edit or remove if it wasn't paid.
+  // Later invoices start by crediting the earlier ones (deposit, then final); edit or remove any that wasn't paid.
+  const earlier = INVOICE_STEPS.slice(0, INVOICE_STEPS.findIndex((s) => s.kind === kind)).map((s) => s.kind);
   invoices
-    .filter((i) => i.kind === "deposit" && i.filePath)
-    .forEach((d, n) => rows.push({ key: 2 + n, description: `Paid (deposit invoice ${d.number})`, amount: (-d.total).toFixed(2) }));
+    .filter((i) => earlier.includes(i.kind) && i.filePath)
+    .sort((a, b) => earlier.indexOf(a.kind) - earlier.indexOf(b.kind) || a.number.localeCompare(b.number, undefined, { numeric: true }))
+    .forEach((d, n) =>
+      rows.push({ key: 2 + n, description: `Paid (${INVOICE_KIND_NAME[d.kind].toLowerCase()} invoice ${d.number})`, amount: (-d.total).toFixed(2) }),
+    );
   return rows;
 }
 
@@ -144,7 +148,7 @@ export function InvoiceDialog({
           </h3>
           <p className="max-w-[420px] text-[13px] text-muted">
             {money(done.inv.total)} balance due. It&apos;s saved in this job&apos;s files under <b className="text-ink">Invoices</b>
-            {kind === "deposit" ? ", and the job can now move past Approved/Scope Review." : ", and the job can now move past Installed."}
+            {`, and the job can now move past ${INVOICE_STEPS.find((s) => s.kind === kind)?.status ?? "this step"}.`}
           </p>
           <div className="mt-2 flex flex-wrap justify-center gap-2">
             <a href={done.url} download={fileName(done.inv, lead)} className="flex h-11 items-center rounded-lg bg-brand px-5 text-[13px] font-semibold text-white hover:bg-brand-hover">
@@ -163,7 +167,7 @@ export function InvoiceDialog({
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div>
               <h3 id={`${uid}-title`} className="text-lg font-bold">
-                {kind === "deposit" ? "Deposit invoice" : "Final invoice"} · {lead.name}
+                {INVOICE_KIND_NAME[kind]} invoice · {lead.name}
               </h3>
               <p className="text-[13px] text-muted">
                 {lead.number}

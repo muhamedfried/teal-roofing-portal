@@ -7,7 +7,10 @@ import type { CloserStatus } from "@/config/statuses";
  * can ask which kinds exist, so the lock on moving the job makes sense to them.
  */
 
-export type InvoiceKind = "deposit" | "final";
+export type InvoiceKind = "deposit" | "final" | "walkthrough";
+
+/** Short name of each kind, for badges ("Final") and sentences ("the final invoice"). */
+export const INVOICE_KIND_NAME: Record<InvoiceKind, string> = { deposit: "Deposit", final: "Final", walkthrough: "Walkthrough" };
 export type InvoiceItem = { description: string; amount: number };
 
 export type Invoice = {
@@ -66,6 +69,7 @@ export function toInvoice(r: InvoiceRow): Invoice {
 export const INVOICE_STEPS: { status: CloserStatus; kind: InvoiceKind; label: string; title: string }[] = [
   { status: "Approved/Scope Review", kind: "deposit", label: "Deposit invoice", title: "Deposit" },
   { status: "Installed", kind: "final", label: "Final invoice", title: "Final payment" },
+  { status: "Final Walkthrough", kind: "walkthrough", label: "Walkthrough invoice", title: "Final walkthrough" },
 ];
 
 export function invoiceStepFor(status: CloserStatus | null) {

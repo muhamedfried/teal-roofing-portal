@@ -2,7 +2,7 @@
 
 import { useRef, useState, useSyncExternalStore } from "react";
 import { FILE_FOLDERS, type FileFolder, type Lead, type LeadFile } from "@/domain/types";
-import { money } from "@/data/invoices";
+import { money, INVOICE_KIND_NAME } from "@/data/invoices";
 import { relative } from "@/lib/format";
 import { useLeads } from "@/components/leads/leads-provider";
 import { Card } from "./card";
@@ -180,7 +180,7 @@ export function FilesCard({ lead, onChange, invoices }: { lead: Lead; onChange: 
               <div className="relative flex h-24 flex-col items-center justify-center gap-0.5 bg-[#EAF5F5] text-brand-ink">
                 <span className="text-xs font-bold uppercase">Invoice</span>
                 <span className="text-[15px] font-bold tabular-nums text-ink">{money(inv.total)}</span>
-                <span className="absolute left-2 top-2 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-[#3E4C4F]">{inv.kind === "deposit" ? "Deposit" : "Final"}</span>
+                <span className="absolute left-2 top-2 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-[#3E4C4F]">{INVOICE_KIND_NAME[inv.kind]}</span>
               </div>
               <div className="flex flex-1 flex-col gap-0.5 px-2.5 py-2">
                 <p className="truncate text-[13px] font-semibold" title={`${inv.number} · ${inv.title}`}>
