@@ -21,8 +21,10 @@ export type LeadFile = {
   id: string;
   name: string;
   folder: FileFolder;
-  /** Where it lives in the job-files storage bucket. */
-  path: string;
+  /** Where it lives in the job-files storage bucket. Null for a link. */
+  path: string | null;
+  /** For a link (e.g. a CompanyCam document): the address it opens. */
+  link?: string;
   size: number;
   type: string | null;
   authorName: string;

@@ -48,7 +48,7 @@ export function InvoiceDialog({
   invoices: InvoicesState;
   onClose: () => void;
 }) {
-  const { viewer, notify } = useLeads();
+  const { notify } = useLeads();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const uid = useId();
   const [title, setTitle] = useState(defaultTitle);
@@ -83,7 +83,6 @@ export function InvoiceDialog({
     ...(!date ? ["Pick the invoice date."] : []),
   ];
   const address = addressLines(lead);
-  const rep = lead.closer?.trim() || viewer.name;
 
   const update = (key: number, patch: Partial<Row>) => setRows((rs) => rs.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const add = (payment: boolean) => {
@@ -111,7 +110,6 @@ export function InvoiceDialog({
             logoPng: logo,
             invoice: saved,
             job: lead,
-            rep: { name: rep, phone: COMPANY_INFO.phone, email: COMPANY_INFO.email },
           });
           return bytes;
         },
@@ -266,7 +264,14 @@ export function InvoiceDialog({
           </dl>
 
           <p className="text-xs text-muted">
-            Bills <b className="text-ink">{lead.name}</b>. Company representative on the PDF: <b className="text-ink">{rep}</b>, {COMPANY_INFO.phone}, {COMPANY_INFO.email}.
+            Bills <b className="text-ink">{lead.name}</b>. On the PDF:{" "}
+            {COMPANY_INFO.owners.map((o, i) => (
+              <span key={o.email}>
+                {i > 0 && " and "}
+                <b className="text-ink">{o.name}</b> ({o.phone}, {o.email})
+              </span>
+            ))}
+            .
           </p>
 
           {(error || (problems.length > 0 && rows.some((r) => r.amount || r.description))) && (

@@ -9,12 +9,15 @@ import { money, sumItems, usDate, type InvoiceItem } from "@/data/invoices";
  */
 
 export type InvoicePdfInput = {
-  company: { name: string; street: string; cityLine: string; phone: string; email: string; website: string };
+  company: { name: string; street: string; cityLine: string; owners: readonly Person[]; website: string };
   logoPng?: Uint8Array | ArrayBuffer | null;
   invoice: { number: string; title: string; date: string; terms: string; items: InvoiceItem[] };
   job: { number: string; name: string; street: string | null; city: string | null; state: string | null; zip: string | null };
-  rep: { name: string; phone: string; email: string };
+  /** Company Representative block; the owners by default. */
+  reps?: readonly Person[];
 };
+
+export type Person = { name: string; phone: string; email: string };
 
 const W = 612;
 const H = 792;
@@ -97,7 +100,8 @@ export async function buildInvoicePdf(input: InvoicePdfInput): Promise<Uint8Arra
   text(page, input.company.name, cx, y - 4, 11, bold);
   text(page, input.company.street, cx, y - 18, 10);
   text(page, input.company.cityLine, cx, y - 31, 10);
-  text(page, input.company.phone, cx, y - 44, 10, regular, MUTED);
+  // Each owner with his phone, under the address.
+  input.company.owners.forEach((o, i) => text(page, [o.name, o.phone].filter(Boolean).join("  ·  "), cx, y - 44 - i * 12, 9, regular, MUTED));
 
   // INVOICE header with details (top right).
   const rx = 384;
@@ -199,14 +203,18 @@ export async function buildInvoicePdf(input: InvoicePdfInput): Promise<Uint8Arra
   text(page, input.company.cityLine, M, by - 36, 9);
 
   const repX = 322;
-  text(page, "Company Representative:", repX, by, 9, bold);
-  [input.rep.name, input.rep.phone, input.rep.email].filter(Boolean).forEach((ln, i) => text(page, ln, repX, by - 12 * (i + 1), 9));
+  const reps = input.reps ?? input.company.owners;
+  text(page, reps.length > 1 ? "Company Representatives:" : "Company Representative:", repX, by, 9, bold);
+  reps
+    .flatMap((r) => [[r.name, r.phone].filter(Boolean).join("  ·  "), r.email].filter(Boolean))
+    .forEach((ln, i) => text(page, ln, repX, by - 12 * (i + 1), 9));
 
   // Footer on every page.
   const pages = doc.getPages();
   pages.forEach((p, i) => {
     p.drawLine({ start: { x: M, y: 58 }, end: { x: W - M, y: 58 }, thickness: 0.6, color: LINE });
-    text(p, `Thank you for choosing ${input.company.name}  ·  ${input.company.website}  ·  ${input.company.email}`, M, 44, 7.5, regular, MUTED);
+    const emails = input.company.owners.map((o) => o.email).filter(Boolean);
+    text(p, [`Thank you for choosing ${input.company.name}`, input.company.website, ...emails].join("  ·  "), M, 44, 7.5, regular, MUTED);
     if (pages.length > 1) right(p, `Page ${i + 1} of ${pages.length}`, W - M, 44, 7.5, regular, MUTED);
   });
 

@@ -24,6 +24,7 @@ export const CLOSER_STATUSES = [
   "Claim Filed",
   "Adjuster Scheduled",
   "Adjuster Met Waiting",
+  "Retail Quote",
   "Approved/Scope Review",
   "Supplement",
   "Deposit Collected",
@@ -70,6 +71,7 @@ const GROUP_OF: Record<CloserStatus, { name: string; color: string }> = (() => {
     ...g("Paused", "#B45309", ["On Hold"]),
     ...g("Signed", "#0B7F80", ["Contingency Signed"]),
     ...g("Insurance", "#2563EB", ["Claim Filed", "Adjuster Scheduled", "Adjuster Met Waiting", "Approved/Scope Review"]),
+    ...g("Retail", "#DB2777", ["Retail Quote"]),
     ...g("Supplement", "#7C3AED", ["Supplement", "Deposit Collected"]),
     ...g("Install", "#D97706", ["Materials Ordered", "Install Scheduled", "Installed", "Final Walkthrough"]),
     ...g("Money", "#16A34A", ["Collecting", "Paid", "Completed"]),
@@ -116,6 +118,7 @@ const STAGE_OF: Record<CloserStatus, number> = {
   "Claim Filed": 1,
   "Adjuster Scheduled": 1,
   "Adjuster Met Waiting": 1,
+  "Retail Quote": 2, // same step as Approved/Scope Review
   "Approved/Scope Review": 2,
   Supplement: 3,
   "Deposit Collected": 3,
@@ -136,11 +139,17 @@ export function stageIndexOf(s: CloserStatus | null): number {
   return s ? STAGE_OF[s] : 0;
 }
 
-/** The next closer status in the normal flow (for the "Move to" button). None for paused, cancelled or finished jobs. */
+/** Retail jobs only: dragged there by hand, and the insurance flow steps over it. */
+export const RETAIL_QUOTE: CloserStatus = "Retail Quote";
+
+/**
+ * The next closer status in the normal flow (for the "Move to" button). None for paused, cancelled or finished jobs.
+ * Adjuster Met Waiting moves on to Approved/Scope Review; Retail Quote also moves on to Approved/Scope Review.
+ */
 export function nextCloserStatus(s: CloserStatus | null): CloserStatus | null {
   if (!s) return "Contingency Signed";
   if (!isActive(s)) return null;
-  const flow: readonly CloserStatus[] = BOARD_STATUSES.filter((x) => x !== "Cancelled");
+  const flow: readonly CloserStatus[] = BOARD_STATUSES.filter((x) => x !== "Cancelled" && (x !== RETAIL_QUOTE || s === RETAIL_QUOTE));
   const i = flow.indexOf(s);
   return flow[i + 1] ?? "Paid";
 }

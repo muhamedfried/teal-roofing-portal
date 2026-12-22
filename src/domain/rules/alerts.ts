@@ -20,7 +20,7 @@ export function needsClaimFollowUp(lead: Lead, now: Date, cfg: AlertConfig = ALE
 }
 
 export function isStuck(lead: Lead, now: Date, cfg: AlertConfig = ALERTS): boolean {
-  return isActive(lead.closerStatus) && daysInStatus(lead, now) > cfg.stuckAfterDays;
+  return isActive(lead.closerStatus) && daysInStatus(lead, now) >= cfg.stuckAfterDays;
 }
 
 export type LeadAlert = { kind: "claim_follow_up" | "stuck"; severity: "high" | "medium"; lead: Lead };

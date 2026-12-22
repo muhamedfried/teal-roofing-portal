@@ -174,7 +174,7 @@ export function AlertsCard({ lead }: { lead: Lead }) {
       </dl>
       <p className={`rounded-lg px-3 py-2.5 text-xs ${claimDue || stuck ? "bg-[#FFF4E0] text-[#6E4100]" : "bg-success-soft text-success"}`}>
         {stuck
-          ? `${days} days in ${status}. Anything over ${ALERTS.stuckAfterDays} days shows in Needs attention.`
+          ? `${days} days in ${status}. At ${ALERTS.stuckAfterDays} days or more it shows in Needs attention.`
           : claimDue
             ? "Contingency signed and no claim number yet."
             : days === 0

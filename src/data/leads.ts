@@ -15,7 +15,7 @@ const SIGNED_URL_SECONDS = 60 * 60;
 /* ---------- row shape (snake_case, as stored) ---------- */
 
 type NoteRow = { id: string; text: string; author_id: string | null; author_name: string | null; at: string };
-type FileRow = { id: string; name: string; path: string; size: number | null; type: string | null; folder?: string | null; author_name: string | null; at: string };
+type FileRow = { id: string; kind?: string | null; name: string; path?: string | null; url?: string | null; size?: number | null; type?: string | null; folder?: string | null; author_name: string | null; at: string };
 
 export type LeadRow = {
   id: string;
@@ -67,7 +67,20 @@ const COLUMN: Record<(typeof EDITABLE_FIELDS)[number], keyof LeadRow> = {
 };
 
 const toNote = (n: NoteRow): Note => ({ id: n.id, text: n.text, authorId: n.author_id, authorName: n.author_name || "Someone", at: n.at });
-const toFile = (f: FileRow): LeadFile => ({ id: f.id, name: f.name, folder: FILE_FOLDERS.includes(f.folder as FileFolder) ? (f.folder as FileFolder) : "Insurance", path: f.path, size: f.size ?? 0, type: f.type, authorName: f.author_name || "Someone", at: f.at });
+const toFile = (f: FileRow): LeadFile => {
+  const link = f.kind === "link" && f.url ? f.url : undefined;
+  return {
+    id: f.id,
+    name: f.name,
+    folder: FILE_FOLDERS.includes(f.folder as FileFolder) ? (f.folder as FileFolder) : "Insurance",
+    path: link ? null : (f.path ?? null),
+    ...(link ? { link, url: link } : {}),
+    size: f.size ?? 0,
+    type: f.type ?? null,
+    authorName: f.author_name || "Someone",
+    at: f.at,
+  };
+};
 const newestFirst = <T extends { at: string }>(list: T[]) => [...list].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime());
 
 export function toLead(r: LeadRow): Lead {
@@ -121,10 +134,11 @@ function check<T>(res: { data: T; error: { message: string } | null }): T {
 
 export function leadsApi(sb: SupabaseClient) {
   async function signFiles(lead: Lead): Promise<Lead> {
-    if (lead.files.length === 0) return lead;
-    const { data } = await sb.storage.from(BUCKET).createSignedUrls(lead.files.map((f) => f.path), SIGNED_URL_SECONDS);
+    const paths = lead.files.flatMap((f) => (f.path ? [f.path] : []));
+    if (paths.length === 0) return lead;
+    const { data } = await sb.storage.from(BUCKET).createSignedUrls(paths, SIGNED_URL_SECONDS);
     const urlFor = new Map((data ?? []).filter((s) => s.signedUrl).map((s) => [s.path, s.signedUrl]));
-    return { ...lead, files: lead.files.map((f) => ({ ...f, url: urlFor.get(f.path) ?? undefined })) };
+    return { ...lead, files: lead.files.map((f) => (f.path ? { ...f, url: urlFor.get(f.path) ?? undefined } : f)) };
   }
 
   async function byId(id: string): Promise<Lead> {
@@ -165,9 +179,15 @@ export function leadsApi(sb: SupabaseClient) {
       return signFiles(await byId(id));
     },
 
+    /** A link (e.g. a CompanyCam document) shown with the job's files. */
+    async addLink(id: string, name: string, url: string, folder: FileFolder): Promise<Lead> {
+      check(await sb.rpc("add_lead_link", { p_lead: id, p_name: name, p_url: url, p_folder: folder }));
+      return signFiles(await byId(id));
+    },
+
     async removeFile(id: string, fileId: string): Promise<Lead> {
-      const path = check(await sb.rpc("remove_lead_file", { p_lead: id, p_file: fileId })) as string;
-      await sb.storage.from(BUCKET).remove([path]);
+      const path = check(await sb.rpc("remove_lead_file", { p_lead: id, p_file: fileId })) as string | null;
+      if (path) await sb.storage.from(BUCKET).remove([path]);
       return signFiles(await byId(id));
     },
   };

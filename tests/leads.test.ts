@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOARD_STATUSES, CLOSED_STATUSES, CLOSER_STATUSES, OPEN_STATUSES, SETTER_STATUSES, groupOf } from "@/config/statuses";
 import { toLead, toRowPatch, type LeadRow } from "@/data/leads";
-import { alertsFor, daysInStatus, needsClaimFollowUp } from "@/domain/rules/alerts";
+import { alertsFor, daysInStatus, isOverdue, needsClaimFollowUp } from "@/domain/rules/alerts";
 import { fromLocalInput, toLocalInput } from "@/lib/format";
 
 const now = new Date("2026-12-14T18:00:00Z");
@@ -41,8 +41,11 @@ const row = (over: Partial<LeadRow> = {}): LeadRow => ({
 describe("statuses match Monday and the database", () => {
   it("has every Monday group once", () => {
     expect(SETTER_STATUSES).toHaveLength(10);
-    expect(CLOSER_STATUSES).toHaveLength(18);
-    expect(new Set(CLOSER_STATUSES).size).toBe(18);
+    expect(CLOSER_STATUSES).toHaveLength(19);
+    expect(new Set(CLOSER_STATUSES).size).toBe(19);
+    expect(CLOSER_STATUSES.indexOf("Retail Quote")).toBe(CLOSER_STATUSES.indexOf("Adjuster Met Waiting") + 1);
+    expect(BOARD_STATUSES).toContain("Retail Quote");
+    expect(groupOf("Retail Quote").name).toBe("Retail");
   });
   it("splits closer statuses into board columns and closed ones", () => {
     expect(OPEN_STATUSES.length + CLOSED_STATUSES.length).toBe(CLOSER_STATUSES.length);
@@ -80,13 +83,16 @@ describe("alerts", () => {
     expect(needsClaimFollowUp(l, now)).toBe(true);
     expect(needsClaimFollowUp(toLead(row({ claim_number: "123" })), now)).toBe(false);
   });
-  it("flags leads stuck over 10 days, but never closed ones or setter-only leads", () => {
+  it("flags leads stuck 3 days or more, but never closed ones or setter-only leads", () => {
     const stuck = toLead(row({ closer_status: "Supplement", closer_status_changed_at: "2026-11-30T00:00:00Z" }));
     const paid = toLead(row({ closer_status: "Paid", closer_status_changed_at: "2026-11-01T00:00:00Z" }));
     const setterOnly = toLead(row({ setter_status: "No Show", closer_status: null, closer_status_changed_at: null }));
     const held = toLead(row({ closer_status: "On Hold", closer_status_changed_at: "2026-11-01T00:00:00Z" }));
     const cancelled = toLead(row({ closer_status: "Cancelled", closer_status_changed_at: "2026-11-01T00:00:00Z" }));
     expect(alertsFor([stuck, paid, setterOnly, held, cancelled], now).map((a) => a.lead.closerStatus)).toEqual(["Supplement"]);
+    const at = (days: number) => toLead(row({ closer_status: "Supplement", closer_status_changed_at: new Date(now.getTime() - days * 86400000).toISOString() }));
+    expect(isOverdue(at(2), now)).toBe(false);
+    expect(isOverdue(at(3), now)).toBe(true);
   });
 });
 
@@ -110,6 +116,9 @@ describe("claim chain on the lead profile (the 8 design steps)", () => {
     expect(stageIndexOf(null)).toBe(0);
     for (const s of CLOSER_STATUSES) expect(stageIndexOf(s)).toBeGreaterThanOrEqual(0);
     expect(nextCloserStatus("Claim Filed")).toBe("Adjuster Scheduled");
+    expect(nextCloserStatus("Adjuster Met Waiting")).toBe("Approved/Scope Review"); // insurance jobs skip Retail Quote
+    expect(nextCloserStatus("Retail Quote")).toBe("Approved/Scope Review");
+    expect(stageIndexOf("Retail Quote")).toBe(2); // Estimate Received
     expect(nextCloserStatus("Collecting")).toBe("Paid");
     expect(nextCloserStatus("Paid")).toBeNull();
     expect(nextCloserStatus("On Hold")).toBeNull();

@@ -62,7 +62,6 @@ describe("invoice PDF", () => {
         ],
       },
       job,
-      rep: { name: "Aiden Price", phone: COMPANY_INFO.phone, email: COMPANY_INFO.email },
     });
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe("%PDF-");
     if (process.env.SAMPLE_PDF) writeFileSync(process.env.SAMPLE_PDF, bytes);
@@ -71,7 +70,7 @@ describe("invoice PDF", () => {
       company: COMPANY_INFO,
       invoice: { number: "TR-1006-3", title: "Deposit", date: "2026-12-21", terms: "Upon Receipt", items: Array.from({ length: 30 }, (_, i) => ({ description: `Line ${i + 1} with a longer description that has to wrap onto a second line in the table`, amount: 100 })) },
       job,
-      rep: { name: "Brandon Hunter", phone: "", email: "" },
+      reps: [{ name: "Brandon Hunter", phone: "", email: "" }],
     });
     expect(long.byteLength).toBeGreaterThan(1000);
     if (process.env.SAMPLE_PDF) writeFileSync(process.env.SAMPLE_PDF.replace(".pdf", "-long.pdf"), long);
@@ -86,7 +85,7 @@ describe("invoice PDF page breaks", () => {
         company: COMPANY_INFO,
         invoice: { number: "TR-1-1", title: "Deposit", date: "2026-12-21", terms: "Upon Receipt", items: Array.from({ length: n }, () => ({ description: "Line", amount: 1 })) },
         job: { number: "TR-1", name: "A", street: "1 St", city: "KC", state: "MO", zip: "64111" },
-        rep: { name: "R", phone: "", email: "" },
+        reps: [{ name: "R", phone: "", email: "" }],
       });
       const pages = (await PDFDocument.load(bytes)).getPageCount();
       expect(pages).toBeGreaterThanOrEqual(1);

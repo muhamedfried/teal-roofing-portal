@@ -11,8 +11,11 @@ export const COMPANY_INFO = {
   name: "Teal Roofing LLC",
   street: "6706 NW Lawson Ln",
   cityLine: "Parkville, MO 64152",
-  phone: "(816) 500-7797",
-  email: "aiden@teal-roofing.com",
+  /** The two owners. Each shows with his own phone and email on every invoice. */
+  owners: [
+    { name: "Aiden Price", phone: "(816) 500-7797", email: "aiden@teal-roofing.com" },
+    { name: "Brandon Hunter", phone: "(406) 916-0793", email: "brandon@teal-roofing.com" },
+  ],
   website: "teal-roofing.com",
   /** Small copy of the logo for PDFs. */
   logo: "/brand/logo-invoice.png",

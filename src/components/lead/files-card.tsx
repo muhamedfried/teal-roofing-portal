@@ -37,6 +37,19 @@ function guessFolder(name: string): FileFolder {
   return "Insurance";
 }
 
+/** Folder for a new link added from "All". */
+function guessLinkFolder(url: string): FileFolder {
+  return /companycam\.com/i.test(url) ? "Photos" : "Insurance";
+}
+
+function hostOf(url: string) {
+  try {
+    return new URL(url).hostname.replace(/^(www|app)\./, "");
+  } catch {
+    return "link";
+  }
+}
+
 function size(bytes: number) {
   return bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
@@ -75,8 +88,13 @@ export function FilesCard({ lead, onChange, invoices }: { lead: Lead; onChange: 
   const [dragOver, setDragOver] = useState(false);
   const [uploading, setUploading] = useState(0);
   const [toDelete, setToDelete] = useState<LeadFile | null>(null);
+  const [linkName, setLinkName] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [savingLink, setSavingLink] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLDialogElement>(null);
+  const linkRef = useRef<HTMLDialogElement>(null);
 
   const setFolder = folderStore.set;
 
@@ -104,6 +122,26 @@ export function FilesCard({ lead, onChange, invoices }: { lead: Lead; onChange: 
     if (done) notify({ tone: "default", title: done === 1 ? `Uploaded ${ok[0].name}` : `Uploaded ${done} files` });
   }
 
+  async function saveLink(e: React.FormEvent) {
+    e.preventDefault();
+    const url = linkUrl.trim();
+    if (!/^https:\/\/\S+$/i.test(url)) {
+      setLinkError("Paste the full link, starting with https://");
+      return;
+    }
+    const target = folder === "All" ? guessLinkFolder(url) : folder;
+    setSavingLink(true);
+    try {
+      onChange(await api.addLink(lead.id, linkName.trim(), url, target));
+      linkRef.current?.close();
+      notify({ tone: "default", title: "Link added", body: `It's in ${target}.` });
+    } catch (err) {
+      setLinkError(err instanceof Error ? err.message : "Couldn't add that link. Try again.");
+    } finally {
+      setSavingLink(false);
+    }
+  }
+
   async function confirmDelete() {
     if (!toDelete) return;
     const f = toDelete;
@@ -113,7 +151,7 @@ export function FilesCard({ lead, onChange, invoices }: { lead: Lead; onChange: 
       onChange(await api.removeFile(lead.id, f.id));
       notify({ tone: "default", title: `Deleted ${f.name}` });
     } catch {
-      notify({ tone: "error", title: "Couldn't delete that file", body: "Try again." });
+      notify({ tone: "error", title: `Couldn't delete that ${f.link ? "link" : "file"}`, body: "Try again." });
     }
   }
 
@@ -123,6 +161,18 @@ export function FilesCard({ lead, onChange, invoices }: { lead: Lead; onChange: 
       aside={
         <div className="flex items-center gap-2">
           <input ref={inputRef} type="file" multiple accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => e.target.files && void upload(e.target.files).then(() => (e.target.value = ""))} />
+          <button
+            type="button"
+            onClick={() => {
+              setLinkName("");
+              setLinkUrl("");
+              setLinkError(null);
+              linkRef.current?.showModal();
+            }}
+            className="h-10 rounded-lg border border-line-strong bg-surface px-3.5 text-[13px] font-semibold hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+          >
+            Add link
+          </button>
           <button type="button" onClick={() => inputRef.current?.click()} className="h-10 rounded-lg bg-brand px-4 text-[13px] font-semibold text-white hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2">
             Upload
           </button>
@@ -209,6 +259,44 @@ export function FilesCard({ lead, onChange, invoices }: { lead: Lead; onChange: 
             </li>
           ))}
           {shown.map((f) => {
+            if (f.link) {
+              return (
+                <li key={f.id} className="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface">
+                  <div className="relative flex h-24 flex-col items-center justify-center gap-1 bg-[#EEF4FB] text-[#1D4E89]">
+                    <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+                      <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+                    </svg>
+                    <span className="max-w-[90%] truncate text-[11px] font-semibold">{hostOf(f.link)}</span>
+                    <span className="absolute left-2 top-2 rounded-full bg-surface px-1.5 py-0.5 text-[10px] font-semibold text-[#3E4C4F]">Link</span>
+                  </div>
+                  <div className="flex flex-1 flex-col gap-0.5 px-2.5 py-2">
+                    <p className="truncate text-[13px] font-semibold" title={f.name}>
+                      {f.name}
+                    </p>
+                    <p className="truncate text-[11px] text-muted">
+                      {relative(f.at, now)} · {f.authorName}
+                    </p>
+                    <div className="mt-1.5 flex gap-1">
+                      <a href={f.link} target="_blank" rel="noreferrer" className="flex h-8 items-center rounded-md px-2 text-xs font-semibold text-brand-ink hover:bg-[#F0F8F8]">
+                        Open
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setToDelete(f);
+                          confirmRef.current?.showModal();
+                        }}
+                        className="ml-auto flex h-8 items-center rounded-md px-2 text-xs font-semibold text-danger-ink hover:bg-danger-soft"
+                        aria-label={`Delete ${f.name}`}
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  </div>
+                </li>
+              );
+            }
             const kind = kindOf(f.name);
             const isImage = (kind === "jpg" || kind === "png") && f.url;
             return (
@@ -263,7 +351,7 @@ export function FilesCard({ lead, onChange, invoices }: { lead: Lead; onChange: 
 
       <dialog ref={confirmRef} aria-labelledby="del-title" onClose={() => setToDelete(null)} className="m-auto w-[min(400px,calc(100vw-32px))] rounded-xl border border-line p-0 shadow-[0_20px_50px_rgba(15,26,28,.25)] backdrop:bg-ink/40">
         <div className="flex flex-col gap-3 p-6">
-          <h3 id="del-title" className="text-lg font-bold">Delete this file?</h3>
+          <h3 id="del-title" className="text-lg font-bold">Delete this {toDelete?.link ? "link" : "file"}?</h3>
           <p className="text-[13px] text-muted">
             <b className="text-ink">{toDelete?.name}</b> will be removed from this lead. This can&apos;t be undone.
           </p>
@@ -272,10 +360,56 @@ export function FilesCard({ lead, onChange, invoices }: { lead: Lead; onChange: 
               Keep it
             </button>
             <button type="button" onClick={confirmDelete} className="h-11 rounded-lg bg-danger px-5 text-[13px] font-semibold text-white hover:opacity-90">
-              Delete file
+              Delete {toDelete?.link ? "link" : "file"}
             </button>
           </div>
         </div>
+      </dialog>
+
+      <dialog ref={linkRef} aria-labelledby="link-title" className="m-auto w-[min(440px,calc(100vw-32px))] rounded-xl border border-line p-0 shadow-[0_20px_50px_rgba(15,26,28,.25)] backdrop:bg-ink/40">
+        <form onSubmit={saveLink} className="flex flex-col gap-3 p-6">
+          <h3 id="link-title" className="text-lg font-bold">Add a link</h3>
+          <p className="text-[13px] text-muted">
+            For a CompanyCam document, a shared Drive file or anything else online. It goes in {folder === "All" ? "Photos for CompanyCam links, Insurance for others" : folder}.
+          </p>
+          <label className="flex flex-col gap-1 text-[13px] font-semibold">
+            Link
+            <input
+              type="url"
+              required
+              value={linkUrl}
+              onChange={(e) => {
+                setLinkUrl(e.target.value);
+                setLinkError(null);
+              }}
+              placeholder="https://"
+              className="h-11 rounded-lg border border-line-strong px-3 text-[14px] font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-[13px] font-semibold">
+            Name <span className="font-normal text-muted">(optional)</span>
+            <input
+              value={linkName}
+              maxLength={200}
+              onChange={(e) => setLinkName(e.target.value)}
+              placeholder="e.g. Inspection report"
+              className="h-11 rounded-lg border border-line-strong px-3 text-[14px] font-normal focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            />
+          </label>
+          {linkError && (
+            <p role="alert" className="text-[13px] text-danger-ink">
+              {linkError}
+            </p>
+          )}
+          <div className="mt-2 flex justify-end gap-2">
+            <button type="button" onClick={() => linkRef.current?.close()} className="h-11 rounded-lg px-4 text-[13px] font-semibold hover:bg-canvas">
+              Cancel
+            </button>
+            <button type="submit" disabled={savingLink} className="h-11 rounded-lg bg-brand px-5 text-[13px] font-semibold text-white hover:bg-brand-hover disabled:opacity-60">
+              {savingLink ? "Adding…" : "Add link"}
+            </button>
+          </div>
+        </form>
       </dialog>
     </Card>
   );

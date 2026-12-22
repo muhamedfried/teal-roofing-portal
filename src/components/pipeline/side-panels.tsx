@@ -24,7 +24,7 @@ export function NeedsAttention() {
         }
       : {
           title: `${days} days in ${l.closerStatus} · ${l.name}`,
-          body: `Nothing has moved in over ${ALERTS.stuckAfterDays} days.${l.nextStep ? ` Next step: ${l.nextStep}.` : ""}`,
+          body: `Nothing has moved in ${ALERTS.stuckAfterDays} days or more.${l.nextStep ? ` Next step: ${l.nextStep}.` : ""}`,
         };
   };
 
