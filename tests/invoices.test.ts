@@ -27,7 +27,7 @@ describe("invoice money", () => {
     expect(invoiceStepFor("Supplement")?.kind).toBe("deposit");
     expect(invoiceStepFor("Installed")?.kind).toBe("final");
     expect(invoiceStepFor("Approved/Scope Review")).toBeNull();
-    expect(invoiceStepFor("Final Walkthrough")).toBeNull();
+    expect(invoiceStepFor("Release Depreciation")).toBeNull();
     expect(invoiceStepFor("Collecting")).toBeNull();
     expect(invoiceStepFor("Deposit Collected")).toBeNull();
   });
