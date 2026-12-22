@@ -24,11 +24,12 @@ describe("invoice money", () => {
     expect(parseMoney("")).toBeNull();
   });
   it("knows which invoice each step needs", () => {
-    expect(invoiceStepFor("Approved/Scope Review")?.kind).toBe("deposit");
+    expect(invoiceStepFor("Supplement")?.kind).toBe("deposit");
     expect(invoiceStepFor("Installed")?.kind).toBe("final");
-    expect(invoiceStepFor("Final Walkthrough")?.kind).toBe("walkthrough");
+    expect(invoiceStepFor("Approved/Scope Review")).toBeNull();
+    expect(invoiceStepFor("Final Walkthrough")).toBeNull();
     expect(invoiceStepFor("Collecting")).toBeNull();
-    expect(invoiceStepFor("Supplement")).toBeNull();
+    expect(invoiceStepFor("Deposit Collected")).toBeNull();
   });
   it("maps database rows (numbers come back as text)", () => {
     const inv = toInvoice({

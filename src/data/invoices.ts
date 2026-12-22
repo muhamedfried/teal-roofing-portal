@@ -2,7 +2,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CloserStatus } from "@/config/statuses";
 
 /**
- * Invoices: a deposit invoice at Approved/Scope Review and a final invoice at Installed.
+ * Invoices: a deposit invoice at Supplement and a final invoice at Installed.
+ * ("walkthrough" is kept only for invoices made before Dec 22, 2026; no step asks for it now.)
  * Only owners and ops can read them (amounts and PDFs). Everyone who can see a job
  * can ask which kinds exist, so the lock on moving the job makes sense to them.
  */
@@ -67,9 +68,8 @@ export function toInvoice(r: InvoiceRow): Invoice {
 
 /** Where each invoice is due, and what it's called by default. */
 export const INVOICE_STEPS: { status: CloserStatus; kind: InvoiceKind; label: string; title: string }[] = [
-  { status: "Approved/Scope Review", kind: "deposit", label: "Deposit invoice", title: "Deposit" },
+  { status: "Supplement", kind: "deposit", label: "Deposit invoice", title: "Deposit" },
   { status: "Installed", kind: "final", label: "Final invoice", title: "Final payment" },
-  { status: "Final Walkthrough", kind: "walkthrough", label: "Walkthrough invoice", title: "Final walkthrough" },
 ];
 
 export function invoiceStepFor(status: CloserStatus | null) {
