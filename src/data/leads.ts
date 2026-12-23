@@ -37,6 +37,9 @@ export type LeadRow = {
   inspection_at: string | null;
   next_step: string | null;
   photos_url: string | null;
+  shingle_color?: string | null;
+  drip_edge_color?: string | null;
+  vent_color?: string | null;
   setter_notes: NoteRow[] | null;
   closer_notes: NoteRow[] | null;
   files: FileRow[] | null;
@@ -64,6 +67,9 @@ const COLUMN: Record<(typeof EDITABLE_FIELDS)[number], keyof LeadRow> = {
   inspectionAt: "inspection_at",
   nextStep: "next_step",
   photosUrl: "photos_url",
+  shingleColor: "shingle_color",
+  dripEdgeColor: "drip_edge_color",
+  ventColor: "vent_color",
 };
 
 const toNote = (n: NoteRow): Note => ({ id: n.id, text: n.text, authorId: n.author_id, authorName: n.author_name || "Someone", at: n.at });
@@ -104,6 +110,9 @@ export function toLead(r: LeadRow): Lead {
     inspectionAt: r.inspection_at,
     nextStep: r.next_step,
     photosUrl: r.photos_url,
+    shingleColor: r.shingle_color ?? null,
+    dripEdgeColor: r.drip_edge_color ?? null,
+    ventColor: r.vent_color ?? null,
     setterNotes: newestFirst((r.setter_notes ?? []).map(toNote)),
     closerNotes: newestFirst((r.closer_notes ?? []).map(toNote)),
     files: newestFirst((r.files ?? []).map(toFile)),

@@ -6,7 +6,25 @@ import type { Lead, LeadEdit } from "@/domain/types";
 import { fromLocalInput, toLocalInput } from "@/lib/format";
 import { useLeads } from "@/components/leads/leads-provider";
 
-type FieldKey = "name" | "phone" | "email" | "street" | "city" | "state" | "zip" | "setter" | "closer" | "leadSource" | "carrier" | "claimNumber" | "inspectionAt" | "nextStep" | "photosUrl";
+type FieldKey =
+  | "name"
+  | "phone"
+  | "email"
+  | "street"
+  | "city"
+  | "state"
+  | "zip"
+  | "setter"
+  | "closer"
+  | "leadSource"
+  | "carrier"
+  | "claimNumber"
+  | "inspectionAt"
+  | "nextStep"
+  | "photosUrl"
+  | "shingleColor"
+  | "dripEdgeColor"
+  | "ventColor";
 
 type Field = { key: FieldKey; label: string; type?: "tel" | "email" | "url" | "datetime-local"; list?: "staff" | "carriers" | "sources"; wide?: boolean };
 
@@ -44,6 +62,14 @@ const SECTIONS: { title: string; fields: Field[] }[] = [
       { key: "inspectionAt", label: "Inspection", type: "datetime-local" },
       { key: "nextStep", label: "Next step", wide: true },
       { key: "photosUrl", label: "CompanyCam link", type: "url", wide: true },
+    ],
+  },
+  {
+    title: "Colors",
+    fields: [
+      { key: "shingleColor", label: "Shingle color" },
+      { key: "dripEdgeColor", label: "Drip edge color" },
+      { key: "ventColor", label: "Vent color" },
     ],
   },
 ];

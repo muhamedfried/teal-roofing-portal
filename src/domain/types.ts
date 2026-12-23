@@ -55,6 +55,10 @@ export type Lead = {
   nextStep: string | null;
   /** CompanyCam project or gallery link. */
   photosUrl: string | null;
+  /** Colors picked at Deposit Collected (optional, typed in). */
+  shingleColor: string | null;
+  dripEdgeColor: string | null;
+  ventColor: string | null;
   setterNotes: Note[];
   closerNotes: Note[];
   files: LeadFile[];
@@ -83,5 +87,8 @@ export const EDITABLE_FIELDS = [
   "inspectionAt",
   "nextStep",
   "photosUrl",
+  "shingleColor",
+  "dripEdgeColor",
+  "ventColor",
 ] as const;
 export type LeadEdit = Partial<Pick<Lead, (typeof EDITABLE_FIELDS)[number]>>;

@@ -73,6 +73,9 @@ describe("rows → leads", () => {
       closer_status: "Claim Filed",
     });
     expect(() => toRowPatch({ name: "  " })).toThrow();
+    expect(toRowPatch({ shingleColor: " Charcoal ", dripEdgeColor: "", ventColor: "Black" })).toEqual({ shingle_color: "Charcoal", drip_edge_color: null, vent_color: "Black" });
+    expect(toLead(row({ shingle_color: "Weathered Wood" } as Partial<LeadRow>)).shingleColor).toBe("Weathered Wood");
+    expect(toLead(row()).ventColor).toBeNull();
   });
 });
 

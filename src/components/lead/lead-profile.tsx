@@ -206,7 +206,7 @@ export function LeadProfile({ number }: { number: string }) {
           <div className="lg:hidden">
             <NotesActivity lead={lead} onChange={apply} />
           </div>
-          <CurrentStep lead={lead} onMove={(to) => setStatus(to)} invoices={invoices} onInvoice={() => setInvoicing(true)} />
+          <CurrentStep lead={lead} onMove={(to) => setStatus(to)} invoices={invoices} onInvoice={() => setInvoicing(true)} onSave={(edit) => save(edit, "Colors saved")} />
           <EstimateCard />
           <FilesCard lead={lead} onChange={apply} invoices={invoices} />
         </div>

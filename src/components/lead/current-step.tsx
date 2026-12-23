@@ -2,7 +2,8 @@
 
 import { nextCloserStatus, STAGES, stageIndexOf, type CloserStatus } from "@/config/statuses";
 import { invoiceStepFor } from "@/data/invoices";
-import type { Lead } from "@/domain/types";
+import type { Lead, LeadEdit } from "@/domain/types";
+import { COLOR_STEPS, ColorsBox, colorsKey } from "./colors-box";
 import { Placeholder } from "./lead-cards";
 import type { InvoicesState } from "./use-invoices";
 
@@ -15,11 +16,14 @@ export function CurrentStep({
   onMove,
   invoices,
   onInvoice,
+  onSave,
 }: {
   lead: Lead;
   onMove: (to: CloserStatus) => void;
   invoices: InvoicesState;
   onInvoice: () => void;
+  /** Saves details shown in this card (the colors). */
+  onSave: (edit: LeadEdit) => Promise<boolean>;
 }) {
   const next = nextCloserStatus(lead.closerStatus);
   // Supplement needs the deposit invoice and Installed the final one before the job moves on.
@@ -43,6 +47,8 @@ export function CurrentStep({
       <Placeholder title="Step checklist · coming soon">
         The checklist for each step (claim #, adjuster meeting, Xactimate, shingle color, 50% of RCV…) will show here.
       </Placeholder>
+
+      {lead.closerStatus && COLOR_STEPS.includes(lead.closerStatus) && <ColorsBox key={colorsKey(lead)} lead={lead} onSave={onSave} />}
 
       {step && (
         <div
