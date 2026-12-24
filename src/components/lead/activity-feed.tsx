@@ -84,7 +84,8 @@ function useMentionTargets() {
 }
 
 /** The Activity tab: every action on the job, plus messages with @mentions and replies. */
-export function ActivityFeed({ lead, highlight }: { lead: Lead; highlight: string | null }) {
+/** `readOnly`: the list without the message box or Reply (setters read a lead's activity, they don't post). */
+export function ActivityFeed({ lead, highlight, readOnly = false }: { lead: Lead; highlight: string | null; readOnly?: boolean }) {
   const { notify, now, viewer } = useLeads();
   const { activity, markLeadRead, items: notes } = useNotifications();
   const { items, failed, retry, add } = useActivity(lead.id);
@@ -134,9 +135,9 @@ export function ActivityFeed({ lead, highlight }: { lead: Lead; highlight: strin
 
   return (
     <div className="flex flex-col gap-3">
-      <Composer targets={targets} onSend={(t) => send(t, null)} placeholder="Write an update · type @ to tag a closer" submitLabel="Send" />
+      {!readOnly && <Composer targets={targets} onSend={(t) => send(t, null)} placeholder="Write an update · type @ to tag a closer" submitLabel="Send" />}
 
-      <div className="flex items-center justify-between gap-2 border-t border-[#EEF2F2] pt-2.5">
+      <div className={`flex items-center justify-between gap-2 ${readOnly ? "" : "border-t border-[#EEF2F2] pt-2.5"}`}>
         <span className="text-xs text-muted">{items ? `${items.length} ${items.length === 1 ? "entry" : "entries"}` : " "}</span>
         <label className="flex cursor-pointer items-center gap-2 text-xs text-[#3E4C4F]">
           <input type="checkbox" checked={onlyMessages} onChange={(e) => setOnlyMessages(e.target.checked)} className="h-4 w-4 accent-[#0B7F80]" />
@@ -166,12 +167,12 @@ export function ActivityFeed({ lead, highlight }: { lead: Lead; highlight: strin
           {feed.map(({ item, replies }) =>
             item.kind === "message" ? (
               <li key={item.id} className="border-t border-[#EEF2F2] py-3 first:border-t-0">
-                <Message a={item} names={names} now={now} mine={item.authorId === viewer.id} onReply={() => setReplyTo(replyTo === item.id ? null : item.id)} />
+                <Message a={item} names={names} now={now} mine={item.authorId === viewer.id} onReply={readOnly ? undefined : () => setReplyTo(replyTo === item.id ? null : item.id)} />
                 {(replies.length > 0 || replyTo === item.id) && (
                   <ol className="ml-[13px] mt-2 flex flex-col gap-2.5 border-l-2 border-[#DDF0F0] pl-[18px]">
                     {replies.map((r) => (
                       <li key={r.id}>
-                        <Message a={r} names={names} now={now} mine={r.authorId === viewer.id} small onReply={() => setReplyTo(item.id)} />
+                        <Message a={r} names={names} now={now} mine={r.authorId === viewer.id} small onReply={readOnly ? undefined : () => setReplyTo(item.id)} />
                       </li>
                     ))}
                     {replyTo === item.id && (
@@ -215,7 +216,8 @@ function Message({
   now: Date;
   mine: boolean;
   small?: boolean;
-  onReply: () => void;
+  /** Left out where the viewer can only read (the setter portal). */
+  onReply?: () => void;
 }) {
   const size = small ? "h-6 w-6 text-[9px]" : "h-7 w-7 text-[10px]";
   return (
@@ -235,13 +237,15 @@ function Message({
           </span>
         </p>
         <p className="mt-0.5 whitespace-pre-wrap break-words text-[13px]">{withMentions(a.body ?? "", a.mentions, names)}</p>
-        <button
-          type="button"
-          onClick={onReply}
-          className="-ml-1 mt-0.5 rounded px-1 py-0.5 text-xs font-semibold text-brand-ink hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand"
-        >
-          Reply
-        </button>
+        {onReply && (
+          <button
+            type="button"
+            onClick={onReply}
+            className="-ml-1 mt-0.5 rounded px-1 py-0.5 text-xs font-semibold text-brand-ink hover:bg-canvas focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            Reply
+          </button>
+        )}
       </div>
     </div>
   );

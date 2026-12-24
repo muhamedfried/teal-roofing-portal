@@ -40,7 +40,7 @@ const row = (over: Partial<LeadRow> = {}): LeadRow => ({
 
 describe("statuses match Monday and the database", () => {
   it("has every Monday group once", () => {
-    expect(SETTER_STATUSES).toHaveLength(10);
+    expect(SETTER_STATUSES).toHaveLength(11);
     expect(CLOSER_STATUSES).toHaveLength(19);
     expect(new Set(CLOSER_STATUSES).size).toBe(19);
     expect(CLOSER_STATUSES.indexOf("Retail Quote")).toBe(CLOSER_STATUSES.indexOf("Adjuster Met Waiting") + 1);

@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import {
   canAccess,
   homeFor,
+  isOpenPath,
   isPublicPath,
   isRole,
   LOGIN_PATH,
@@ -52,6 +53,8 @@ export async function proxy(request: NextRequest) {
     response.cookies.getAll().forEach((c) => res.cookies.set(c));
     return res;
   };
+
+  if (isOpenPath(pathname)) return response;
 
   if (!claims?.sub) {
     if (isPublicPath(pathname)) return response;

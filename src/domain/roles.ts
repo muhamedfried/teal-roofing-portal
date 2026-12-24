@@ -55,6 +55,16 @@ const ACCESS: { prefix: string; roles: readonly Role[] }[] = [
 
 const PUBLIC_PATHS = [LOGIN_PATH, "/forgot-password"];
 
+/**
+ * Pages anyone can open, signed in or not, and that never redirect: the public setter link
+ * (/s/<link key>). The page itself checks the link key against the database.
+ */
+const OPEN_PATHS = ["/s"];
+
+export function isOpenPath(pathname: string): boolean {
+  return OPEN_PATHS.some((p) => pathname.startsWith(p + "/"));
+}
+
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"));
 }

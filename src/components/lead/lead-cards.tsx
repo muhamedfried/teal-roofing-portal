@@ -44,7 +44,7 @@ export function ClaimChain({ lead }: { lead: Lead }) {
         </span>
       }
     >
-      <div className="-mx-1 overflow-x-auto px-1 pb-1">
+      <div className="relative -mx-1 overflow-x-auto px-1 pb-1">
         <ol className="grid min-w-[880px] grid-cols-8">
           {STAGES.map((s, i) => {
             const state = i < current ? "done" : i === current && lead.closerStatus ? "current" : "next";

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { canAccess, homeFor, isRole, LOGIN_PATH, safeNext } from "@/domain/roles";
@@ -45,11 +46,13 @@ export async function signIn(_prev: SignInState, formData: FormData): Promise<Si
   const role = isRole(data?.role) ? data.role : null;
 
   const destination = next && canAccess(next, role) ? next : homeFor(role);
+  revalidatePath("/", "layout");
   redirect(destination);
 }
 
 export async function signOut() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  revalidatePath("/", "layout");
   redirect(LOGIN_PATH);
 }

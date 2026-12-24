@@ -182,6 +182,7 @@ export function describeAction(a: Activity, fmtDate: (iso: string) => string): {
     return { text: `made the ${m.kind === "final" || m.kind === "walkthrough" ? m.kind : "deposit"} invoice ${m.number}`, details: [] };
   }
   if (a.kind === "form") {
+    if (m.form === "portal") return { text: "added this lead in the setter portal", details: [] };
     const form = m.form === "closer" ? "closer form" : "setter form";
     const filled = ((m.filled as string[] | undefined) ?? []).map((f) => FIELD_LABELS[f] ?? f);
     if (m.appointment && m.action !== "created")

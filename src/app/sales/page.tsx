@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
 import { requireAccess } from "@/lib/auth/session";
-import { PortalPlaceholder } from "@/components/portal-placeholder";
+import { NewLeadForm } from "@/components/sales/new-lead-form";
 
-export const metadata: Metadata = { title: "Sales portal · Teal Roofing" };
+export const metadata: Metadata = { title: "Add a lead · Teal Roofing" };
 
 export default async function Page() {
   const user = await requireAccess("/sales");
   return (
-    <PortalPlaceholder
-      user={user}
-      portal="Sales portal"
-      description="Coming in a later phase: leads, inspections and hand-offs to operations."
-    />
+    <main className="px-4 pb-16 pt-8 sm:px-8 sm:pt-12">
+      <NewLeadForm setterName={user.fullName || user.email} />
+    </main>
   );
 }

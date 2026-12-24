@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { canAccess, isRole, LOGIN_PATH, homeFor, type Role } from "@/domain/roles";
@@ -13,9 +14,9 @@ export type CurrentUser = {
 /**
  * The one place the app reads "who is signed in". Verifies the session with
  * Supabase, then reads the role from the database (never from anything the
- * browser can set).
+ * browser can set). Cached per request, so a layout and its page share one lookup.
  */
-export async function getCurrentUser(): Promise<CurrentUser | null> {
+export const getCurrentUser = cache(async function getCurrentUser(): Promise<CurrentUser | null> {
   const supabase = await createClient();
   const { data: claimsData } = await supabase.auth.getClaims();
   const claims = claimsData?.claims;
@@ -33,7 +34,7 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
     fullName: data?.full_name ?? null,
     role: isRole(data?.role) ? data.role : null,
   };
-}
+});
 
 /** Use at the top of a protected page. The proxy already guards it; this double-checks. */
 export async function requireAccess(pathname: string): Promise<CurrentUser> {

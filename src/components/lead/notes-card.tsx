@@ -13,7 +13,19 @@ type Kind = "closer" | "setter";
 type Tab = "activity" | Kind;
 
 /** Notes & activity, as in the design: the job's activity and messages, then the closer's and the setter's notes. */
-export function NotesActivity({ lead, onChange }: { lead: Lead; onChange: (l: Lead) => void }) {
+export function NotesActivity({
+  lead,
+  onChange,
+  canAdd = () => true,
+  readOnlyActivity = false,
+}: {
+  lead: Lead;
+  onChange: (l: Lead) => void;
+  /** Which notes this viewer may add to (setters: only setter notes). */
+  canAdd?: (kind: Kind) => boolean;
+  /** Activity without the message box (setters). */
+  readOnlyActivity?: boolean;
+}) {
   // Opening a job from the bell (?activity=…) always lands on the Activity tab.
   const highlight = useSearchParams().get("activity");
   const [picked, setPicked] = useState<{ tab: Tab; for: string | null }>({ tab: "activity", for: highlight });
@@ -40,13 +52,17 @@ export function NotesActivity({ lead, onChange }: { lead: Lead; onChange: (l: Le
           );
         })}
       </div>
-      {tab === "activity" ? <ActivityFeed lead={lead} highlight={highlight} /> : <NotesList key={tab} lead={lead} kind={tab} onChange={onChange} />}
+      {tab === "activity" ? (
+        <ActivityFeed lead={lead} highlight={highlight} readOnly={readOnlyActivity} />
+      ) : (
+        <NotesList key={tab} lead={lead} kind={tab} onChange={onChange} writable={canAdd(tab)} />
+      )}
     </Card>
   );
 }
 
 /** One person's notes: a box to add one, then the list. */
-function NotesList({ lead, kind, onChange }: { lead: Lead; kind: Kind; onChange: (l: Lead) => void }) {
+function NotesList({ lead, kind, onChange, writable }: { lead: Lead; kind: Kind; onChange: (l: Lead) => void; writable: boolean }) {
   const { api, notify, now, leads } = useLeads();
   const [text, setText] = useState("");
   const [saving, setSaving] = useState(false);
@@ -74,6 +90,7 @@ function NotesList({ lead, kind, onChange }: { lead: Lead; kind: Kind; onChange:
 
   return (
     <>
+      {writable && (
       <form onSubmit={save} className="relative flex flex-col gap-2">
         <label htmlFor={fieldId} className="sr-only">
           Add a {kind} note
@@ -108,13 +125,14 @@ function NotesList({ lead, kind, onChange }: { lead: Lead; kind: Kind; onChange:
           </button>
         </div>
       </form>
+      )}
 
       {notes.length === 0 ? (
-        <p className="border-t border-[#EEF2F2] py-4 text-center text-[13px] text-muted">No {kind} notes yet.</p>
+        <p className={`py-4 text-center text-[13px] text-muted ${writable ? "border-t border-[#EEF2F2]" : ""}`}>No {kind} notes yet.</p>
       ) : (
         <ol className="flex flex-col">
           {notes.map((n) => (
-            <li key={n.id} className="flex gap-2.5 border-t border-[#EEF2F2] py-2.5">
+            <li key={n.id} className={`flex gap-2.5 py-2.5 ${writable ? "border-t" : "border-t first:border-t-0"} border-[#EEF2F2]`}>
               <span aria-hidden="true" className="flex h-7 w-7 flex-none items-center justify-center rounded-full bg-[#DDF0F0] text-[10px] font-bold text-[#065E5F]">
                 {n.authorName === "Monday" ? "M" : initials(n.authorName)}
               </span>

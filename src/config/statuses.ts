@@ -8,6 +8,7 @@ export const SETTER_STATUSES = [
   "New Leads",
   "No Answer",
   "Inspection Set",
+  "Inspection Scheduled",
   "Needs Reschedule",
   "No Show",
   "Inspection Ran",
@@ -88,6 +89,7 @@ export const SETTER_STATUS_COLOR: Record<SetterStatus, string> = {
   "New Leads": "#2563EB",
   "No Answer": "#8E9B9D",
   "Inspection Set": "#0B7F80",
+  "Inspection Scheduled": "#0B7F80",
   "Needs Reschedule": "#D97706",
   "No Show": "#C2410C",
   "Inspection Ran": "#7C3AED",
@@ -96,6 +98,24 @@ export const SETTER_STATUS_COLOR: Record<SetterStatus, string> = {
   "Dead Lead": "#5B6B6E",
   "Contingency Signed": "#16A34A",
 };
+
+/**
+ * The setter's "My leads" board groups the setter statuses into a few columns.
+ * Display only: the statuses in the database stay as they are.
+ * A lead at "Inspection Ran" stays under Inspection Scheduled until it has an outcome.
+ */
+export const MY_LEADS_COLUMNS = [
+  { name: "Inspection Scheduled", color: "#0B7F80", statuses: ["New Leads", "Inspection Set", "Inspection Scheduled", "Inspection Ran"] },
+  { name: "Needs Reschedule", color: "#D97706", statuses: ["Needs Reschedule", "No Show", "No Answer"] },
+  { name: "Contingency Signed", color: "#16A34A", statuses: ["Contingency Signed"] },
+  { name: "No Damage", color: "#64748B", statuses: ["No Damage Found"] },
+  { name: "Not Interested", color: "#8E9B9D", statuses: ["Not Interested", "Dead Lead"] },
+] as const satisfies readonly { name: string; color: string; statuses: readonly SetterStatus[] }[];
+
+/** Which My leads column a setter status shows under. */
+export function myLeadsColumnOf(status: string): (typeof MY_LEADS_COLUMNS)[number]["name"] {
+  return (MY_LEADS_COLUMNS.find((c) => (c.statuses as readonly string[]).includes(status)) ?? MY_LEADS_COLUMNS[0]).name;
+}
 
 /**
  * The 8 steps of the claim chain on the lead profile (the original design).
