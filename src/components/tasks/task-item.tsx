@@ -59,10 +59,20 @@ export function TaskItem({
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px]">
           <DueChip task={task} now={now} />
           {showLead && task.lead && (
-            <Link href={`/ops/leads/${task.lead.number}`} className="min-w-0 truncate font-medium text-brand-ink hover:underline">
-              {task.lead.name} · {task.lead.number}
-              {task.lead.place ? <span className="font-normal text-muted"> · {task.lead.place}</span> : null}
-            </Link>
+            <>
+              <Link href={`/ops/leads/${task.lead.number}`} className="min-w-0 truncate font-medium text-brand-ink hover:underline">
+                {task.lead.name} · {task.lead.number}
+                {task.lead.place ? <span className="font-normal text-muted"> · {task.lead.place}</span> : null}
+              </Link>
+              {task.lead.phone && (
+                <a href={`tel:${task.lead.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-1 whitespace-nowrap font-medium text-ink hover:text-brand-ink hover:underline">
+                  <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z" />
+                  </svg>
+                  {task.lead.phone}
+                </a>
+              )}
+            </>
           )}
         </div>
       </div>

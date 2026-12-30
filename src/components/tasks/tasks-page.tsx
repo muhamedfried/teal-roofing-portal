@@ -45,7 +45,7 @@ export function TasksPage() {
       const inFilter = filter === "open" ? s !== "done" : s === filter;
       if (!inFilter) return false;
       if (!q) return true;
-      return [t.title, t.description, t.lead?.name, t.lead?.number, t.lead?.place, t.createdByName].some((v) => v?.toLowerCase().includes(q));
+      return [t.title, t.description, t.lead?.name, t.lead?.number, t.lead?.place, t.lead?.phone, t.createdByName].some((v) => v?.toLowerCase().includes(q));
     });
   }, [tasks.list, filter, query, now]);
 

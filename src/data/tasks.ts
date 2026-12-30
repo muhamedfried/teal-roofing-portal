@@ -17,7 +17,7 @@ export type Task = {
   createdByName: string;
   createdAt: string;
   /** Only on the Tasks page: which lead it's for. */
-  lead?: { number: string; name: string; place: string } | null;
+  lead?: { number: string; name: string; place: string; phone: string | null } | null;
 };
 
 type TaskRow = {
@@ -30,7 +30,7 @@ type TaskRow = {
   done_by_name: string | null;
   created_by_name: string;
   created_at: string;
-  leads?: { lead_number: string; name: string; street: string | null; city: string | null } | null;
+  leads?: { lead_number: string; name: string; street: string | null; city: string | null; phone?: string | null } | null;
 };
 
 export function toTask(r: TaskRow): Task {
@@ -44,7 +44,7 @@ export function toTask(r: TaskRow): Task {
     doneByName: r.done_by_name,
     createdByName: r.created_by_name,
     createdAt: r.created_at,
-    lead: r.leads ? { number: r.leads.lead_number, name: r.leads.name, place: [r.leads.street, r.leads.city].filter(Boolean).join(", ") } : undefined,
+    lead: r.leads ? { number: r.leads.lead_number, name: r.leads.name, place: [r.leads.street, r.leads.city].filter(Boolean).join(", "), phone: r.leads.phone ?? null } : undefined,
   };
 }
 
@@ -107,7 +107,7 @@ export function defaultDue(now: Date = new Date()): string {
   return d.toISOString();
 }
 
-const LEAD_FIELDS = "leads(lead_number, name, street, city)";
+const LEAD_FIELDS = "leads(lead_number, name, street, city, phone)";
 
 export function tasksApi(sb: SupabaseClient) {
   return {

@@ -4,16 +4,17 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactN
 import { COMPANY } from "@/config/company";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { BOARD_STATUSES, CLOSER_STATUSES, groupOf, isActive, isClosed, ON_HOLD, OPEN_STATUSES } from "@/config/statuses";
-import { alertsFor, daysInStatus, isOverdue } from "@/domain/rules/alerts";
+import { alertsFor } from "@/domain/rules/alerts";
 import type { Lead } from "@/domain/types";
 import { useLeads } from "@/components/leads/leads-provider";
 import { Board } from "./board";
 import { ListTable } from "./list-table";
 import { NeedsAttention } from "./side-panels";
+import { PipelineTasksProvider } from "@/components/tasks/pipeline-tasks";
+import { PREFS_KEY, pipelineSort, type SortKey } from "./column-order";
 import type { CardDensity } from "./lead-card";
 
-type SavedView = "all" | "hold" | "mine" | "overdue";
-type SortKey = "newest" | "days" | "updated" | "name";
+type SavedView = "all" | "hold" | "mine";
 type Prefs = {
   view: "board" | "list";
   saved: SavedView;
@@ -28,7 +29,6 @@ type Prefs = {
 };
 
 const DEFAULTS: Prefs = { view: "board", saved: "all", setter: "", closer: "", carrier: "", status: "", sort: "newest", density: "comfortable", hideEmpty: false, showClosed: false };
-const PREFS_KEY = "tr.pipeline.prefs.v3";
 /** Settings saved before "Newest first" existed: kept, except the old default sort. */
 const OLD_PREFS_KEY = "tr.pipeline.prefs.v2";
 
@@ -43,8 +43,9 @@ const prefsStore = (() => {
       const old = raw ? null : localStorage.getItem(OLD_PREFS_KEY);
       const stored: Partial<Prefs> = raw ? JSON.parse(raw) : old ? { ...JSON.parse(old), sort: undefined } : {};
       if (stored.sort === undefined) delete stored.sort;
-      const fromUrl = new URLSearchParams(window.location.search).get("view");
-      current = { ...DEFAULTS, ...stored, ...(fromUrl === "overdue" ? { saved: "overdue" as const } : {}) };
+      // The Overdue tab was removed (Dec 30, 2026): overdue jobs stay in All jobs, highlighted.
+      if (!["all", "hold", "mine"].includes(String(stored.saved))) delete stored.saved;
+      current = { ...DEFAULTS, ...stored };
     } catch {
       current = DEFAULTS; // storage unavailable: defaults are fine
     }
@@ -78,7 +79,16 @@ const options = (values: (string | null)[]) =>
   [...new Set(values.filter((v): v is string => Boolean(v?.trim())))].sort((a, b) => a.localeCompare(b)).map((v) => ({ value: v, label: v }));
 
 /** The closer side: every lead whose contingency is signed. */
+/** Open tasks are loaded once here and shown on the cards, the list and Needs attention. */
 export function PipelineView() {
+  return (
+    <PipelineTasksProvider>
+      <Pipeline />
+    </PipelineTasksProvider>
+  );
+}
+
+function Pipeline() {
   const { leads: all, now, viewer, loading, loadError, retry } = useLeads();
   const [prefs, setPref] = usePrefs();
   const [query, setQuery] = useState("");
@@ -110,7 +120,6 @@ export function PipelineView() {
     return (includeClosed ? jobs : open).filter((l) => {
       // On Hold only shows in its own tab.
       if (l.closerStatus === ON_HOLD && !holdTab) return false;
-      if (prefs.saved === "overdue" && !isOverdue(l, now)) return false;
       if (prefs.saved === "mine" && !(viewer.name && (same(l.closer, viewer.name) || same(l.setter, viewer.name)))) return false;
       if (prefs.setter && !same(l.setter, prefs.setter)) return false;
       if (prefs.closer && !same(l.closer, prefs.closer)) return false;
@@ -122,19 +131,10 @@ export function PipelineView() {
       }
       return true;
     });
-  }, [jobs, open, includeClosed, prefs, query, now, viewer.name, holdTab]);
+  }, [jobs, open, includeClosed, prefs, query, viewer.name, holdTab]);
 
   const sortKey = prefs.sort;
-  // "Newest first": the job that most recently entered its column sits on top.
-  const enteredAt = (l: Lead) => l.closerStatusChangedAt ?? l.createdAt;
-  const sort = (a: Lead, b: Lead) =>
-    sortKey === "name"
-      ? a.name.localeCompare(b.name)
-      : sortKey === "updated"
-        ? b.updatedAt.localeCompare(a.updatedAt)
-        : sortKey === "days"
-          ? daysInStatus(b, now) - daysInStatus(a, now)
-          : enteredAt(b).localeCompare(enteredAt(a));
+  const sort = useMemo(() => pipelineSort(sortKey, now), [sortKey, now]);
 
   const filtersOn = Boolean(prefs.setter || prefs.closer || prefs.carrier || prefs.status || query);
   const alertCount = loading ? 0 : alertsFor(jobs, now).length;
@@ -206,7 +206,6 @@ export function PipelineView() {
                 ),
               },
               { value: "mine", label: "My jobs" },
-              { value: "overdue", label: "Overdue" },
             ]}
           />
           <Select label="Closer" value={prefs.closer} onChange={(v) => setPref({ closer: v })} options={options(jobs.map((l) => l.closer))} />

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CLOSER_STATUSES, groupOf } from "@/config/statuses";
 import { daysSinceUpdate, isOverdue } from "@/domain/rules/alerts";
+import { LeadTaskLines } from "@/components/tasks/pipeline-tasks";
 import type { Lead } from "@/domain/types";
 import { fullDate, relative } from "@/lib/format";
 import { useLeads } from "@/components/leads/leads-provider";
@@ -99,8 +100,8 @@ export function ListTable({ leads, loading }: { leads: Lead[]; loading: boolean 
               const days = daysSinceUpdate(l, now);
               const overdue = isOverdue(l, now);
               return (
-                <tr key={l.id} className="hover:bg-[#F8FAFA]">
-                  <th scope="row" className={`${cell} text-left font-semibold`}>
+                <tr key={l.id} className={overdue ? "bg-[#FFF6F4] hover:bg-[#FDEDEA]" : "hover:bg-[#F8FAFA]"}>
+                  <th scope="row" className={`${cell} text-left font-semibold ${overdue ? "shadow-[inset_3px_0_0_#B42318]" : ""}`}>
                     <Link href={`/ops/leads/${l.number}`} className="text-ink hover:text-brand-ink hover:underline">
                       {l.name}
                     </Link>
@@ -119,9 +120,16 @@ export function ListTable({ leads, loading }: { leads: Lead[]; loading: boolean 
                   </td>
                   <td className={`${cell} text-[#3E4C4F]`}>{l.nextStep ?? "—"}</td>
                   <td className={`${cell} text-[#3E4C4F]`}>{l.carrier ?? "—"}</td>
-                  <td className={`${cell} text-[#3E4C4F]`}>{l.closer ?? "—"}</td>
+                  <td className={`${cell} text-[#3E4C4F]`}>
+                    <div className="flex min-w-[150px] flex-col gap-1.5">
+                      <span>{l.closer ?? "—"}</span>
+                      <LeadTaskLines leadId={l.id} now={now.getTime()} />
+                    </div>
+                  </td>
                   <td className={`${cell} text-[#3E4C4F]`}>{l.setter ?? "—"}</td>
-                  <td className={`whitespace-nowrap ${cell} text-right tabular-nums ${overdue ? "font-semibold text-[#B42318]" : ""}`}>{days}d</td>
+                  <td className={`whitespace-nowrap ${cell} text-right tabular-nums ${overdue ? "font-semibold text-[#B42318]" : ""}`}>
+                    {days}d{overdue && <span className="block text-[11px]">overdue</span>}
+                  </td>
                   <td className={`${cell} whitespace-nowrap text-right text-muted`} title={fullDate(l.updatedAt)}>
                     {relative(l.updatedAt, now)}
                   </td>

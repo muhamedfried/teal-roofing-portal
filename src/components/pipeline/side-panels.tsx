@@ -7,7 +7,7 @@ import { alertsFor, daysInStatus, daysSinceUpdate, type LeadAlert } from "@/doma
 import { useLeads } from "@/components/leads/leads-provider";
 import { dueLabel, taskState } from "@/data/tasks";
 import { useNow } from "@/components/tasks/task-item";
-import { useTasks } from "@/components/tasks/use-tasks";
+import { usePipelineTasks } from "@/components/tasks/pipeline-tasks";
 
 const SHOW = 5;
 
@@ -17,7 +17,7 @@ export function NeedsAttention() {
   const { leads, now, loading } = useLeads();
   const [all, setAll] = useState(false);
   // Overdue tasks come first (owners and ops only; others get no tasks back).
-  const tasks = useTasks("all");
+  const tasks = usePipelineTasks();
   const tick = useNow();
   const taskItems: Item[] = (tasks.list ?? [])
     .filter((t) => t.lead && taskState(t, tick) === "overdue")

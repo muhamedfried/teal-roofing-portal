@@ -109,7 +109,7 @@ function Sidebar({ className = "", onClose }: { className?: string; onClose?: ()
         )}
         <NavSoon icon={<IconCalendar />}>Calendar</NavSoon>
         <NavLink
-          href="/ops/pipeline?view=overdue#needs-attention"
+          href="/ops/pipeline#needs-attention"
           active={false}
           icon={<IconAlert />}
           badge={alertCount ? String(alertCount) : null}

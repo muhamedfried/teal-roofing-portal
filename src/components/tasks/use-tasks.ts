@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { sortTasks, tasksApi, type Task, type TaskInput } from "@/data/tasks";
 import { useLeads } from "@/components/leads/leads-provider";
 import { createClient } from "@/lib/supabase/client";
@@ -23,6 +23,7 @@ export function useTasks(leadId: string | "all" | null) {
   const [list, setList] = useState<Task[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const uid = useId();
 
   useEffect(() => {
     if (!leadId || !can) return;
@@ -43,7 +44,7 @@ export function useTasks(leadId: string | "all" | null) {
   useEffect(() => {
     if (!leadId || !can) return;
     const channel = sb
-      .channel(`tasks-${leadId}`)
+      .channel(`tasks-${leadId}-${uid}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "lead_tasks", ...(leadId === "all" ? {} : { filter: `lead_id=eq.${leadId}` }) },
@@ -53,7 +54,7 @@ export function useTasks(leadId: string | "all" | null) {
     return () => {
       void sb.removeChannel(channel);
     };
-  }, [sb, leadId, can]);
+  }, [sb, leadId, can, uid]);
 
   /** Keeps the lead (shown on the Tasks page) when a saved copy comes back without it. */
   const put = useCallback((t: Task) => setList((l) => sortTasks((l ?? []).map((x) => (x.id === t.id ? { ...t, lead: t.lead ?? x.lead } : x)))), []);

@@ -86,7 +86,7 @@ describe("alerts", () => {
     expect(needsClaimFollowUp(l, now)).toBe(true);
     expect(needsClaimFollowUp(toLead(row({ claim_number: "123" })), now)).toBe(false);
   });
-  it("flags leads stuck 3 days or more, but never closed ones or setter-only leads", () => {
+  it("flags leads with no update for 2 days or more, but never closed ones or setter-only leads", () => {
     const stuck = toLead(row({ closer_status: "Supplement", closer_status_changed_at: "2026-11-30T00:00:00Z" }));
     const paid = toLead(row({ closer_status: "Paid", closer_status_changed_at: "2026-11-01T00:00:00Z" }));
     const setterOnly = toLead(row({ setter_status: "No Show", closer_status: null, closer_status_changed_at: null }));
@@ -94,8 +94,8 @@ describe("alerts", () => {
     const cancelled = toLead(row({ closer_status: "Cancelled", closer_status_changed_at: "2026-11-01T00:00:00Z" }));
     expect(alertsFor([stuck, paid, setterOnly, held, cancelled], now).map((a) => a.lead.closerStatus)).toEqual(["Supplement"]);
     const at = (days: number) => toLead(row({ closer_status: "Supplement", closer_status_changed_at: new Date(now.getTime() - days * 86400000).toISOString() }));
-    expect(isOverdue(at(2), now)).toBe(false);
-    expect(isOverdue(at(3), now)).toBe(true);
+    expect(isOverdue(at(1), now)).toBe(false);
+    expect(isOverdue(at(2), now)).toBe(true);
   });
   it("posting in the activity resets the overdue clock, like a status change", () => {
     const ago = (days: number) => new Date(now.getTime() - days * 86400000).toISOString();

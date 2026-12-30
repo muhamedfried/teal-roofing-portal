@@ -4,11 +4,12 @@
 export type AlertConfig = {
   /** Contingency signed with no claim # yet: the closer follows up this often. */
   claimFollowUpEveryDays: number;
-  /** A lead that has sat in the same closer status this many days (or more) is overdue and shows in Needs attention. */
+  /** An active job with no status change and no activity posted for this many days (or more) is overdue:
+   *  highlighted red where it is, and listed in Needs attention. */
   stuckAfterDays: number;
 };
 
 export const ALERTS: AlertConfig = {
   claimFollowUpEveryDays: 2,
-  stuckAfterDays: 3,
+  stuckAfterDays: 2,
 };

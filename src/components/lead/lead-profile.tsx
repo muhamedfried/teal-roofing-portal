@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CLOSER_STATUSES, STAGES, stageIndexOf, type CloserStatus } from "@/config/statuses";
 import type { Lead, LeadEdit } from "@/domain/types";
 import { useLeads } from "@/components/leads/leads-provider";
@@ -16,6 +16,7 @@ import { invoiceStepFor } from "@/data/invoices";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { alertsFor } from "@/domain/rules/alerts";
 import { TasksCard } from "@/components/tasks/tasks-card";
+import { columnNeighbors, savedSortKey, type SortKey } from "@/components/pipeline/column-order";
 
 export function LeadProfile({ number }: { number: string }) {
   const { leads, api, replaceLead, moveLead, notify } = useLeads();
@@ -104,7 +105,7 @@ export function LeadProfile({ number }: { number: string }) {
   const address = [lead.street, lead.city, [lead.state, lead.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
 
   return (
-    <Shell number={number} stageName={statusLabel}>
+    <Shell number={number} stageName={statusLabel} lead={lead}>
       {/* Header */}
       <section aria-label="Homeowner" className="flex flex-col gap-4 rounded-xl border border-line bg-surface px-5 py-5 sm:px-6">
         <div className="flex flex-wrap items-start gap-4">
@@ -249,7 +250,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
   );
 }
 
-function Shell({ number, stageName, children }: { number: string; stageName?: string; children: React.ReactNode }) {
+function Shell({ number, stageName, lead, children }: { number: string; stageName?: string; lead?: Lead; children: React.ReactNode }) {
   return (
     <main className="flex flex-col gap-4 px-5 pb-12 pt-5 sm:px-7">
       <div className="flex items-center gap-3">
@@ -272,10 +273,56 @@ function Shell({ number, stageName, children }: { number: string; stageName?: st
             </li>
           </ol>
         </nav>
+        {lead && <LeadPager lead={lead} />}
         <ShellBell />
       </div>
       {children}
     </main>
+  );
+}
+
+/** Previous / next lead in the same Pipeline column, in the board's order. Greyed out at either end. */
+function LeadPager({ lead }: { lead: Lead }) {
+  const { leads, now } = useLeads();
+  const [sortKey, setSortKey] = useState<SortKey>("newest");
+  useEffect(() => {
+    const t = setTimeout(() => setSortKey(savedSortKey()), 0);
+    return () => clearTimeout(t);
+  }, []);
+  const { prev, next, position, total, column } = useMemo(() => columnNeighbors(leads, lead, sortKey, now), [leads, lead, sortKey, now]);
+
+  const btn = "flex h-10 w-10 items-center justify-center rounded-lg border border-line-strong bg-surface text-ink focus-visible:ring-2 focus-visible:ring-brand";
+  const off = "flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-lg border border-line bg-canvas text-[#B8C2C3]";
+  const arrow = (d: string) => (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d={d} />
+    </svg>
+  );
+
+  return (
+    <nav aria-label={`Leads in ${column}`} className="flex items-center gap-1.5">
+      <span className="hidden whitespace-nowrap text-[12px] tabular-nums text-muted sm:inline" title={`Position in ${column}, in the Pipeline's sort order`}>
+        {position} of {total} in {column}
+      </span>
+      {prev ? (
+        <Link href={`/ops/leads/${prev.number}`} className={`${btn} hover:bg-canvas`} aria-label={`Previous lead: ${prev.name}`} title={`Previous: ${prev.name}`}>
+          {arrow("m15 18-6-6 6-6")}
+        </Link>
+      ) : (
+        <button type="button" disabled className={off} aria-label="No previous lead in this column">
+          {arrow("m15 18-6-6 6-6")}
+        </button>
+      )}
+      {next ? (
+        <Link href={`/ops/leads/${next.number}`} className={`${btn} hover:bg-canvas`} aria-label={`Next lead: ${next.name}`} title={`Next: ${next.name}`}>
+          {arrow("m9 18 6-6-6-6")}
+        </Link>
+      ) : (
+        <button type="button" disabled className={off} aria-label="No next lead in this column">
+          {arrow("m9 18 6-6-6-6")}
+        </button>
+      )}
+    </nav>
   );
 }
 

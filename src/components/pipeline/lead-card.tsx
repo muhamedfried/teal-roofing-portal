@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useDraggable } from "@dnd-kit/core";
 import { daysSinceUpdate, isOverdue, needsClaimFollowUp } from "@/domain/rules/alerts";
 import type { Lead } from "@/domain/types";
+import { LeadTaskLines } from "@/components/tasks/pipeline-tasks";
 
 export type CardDensity = "comfortable" | "compact";
 
@@ -50,7 +51,9 @@ export function LeadCard({ lead, now, density, settled, overlay }: Props) {
 
   return (
     <article
-      className={`group flex cursor-grab flex-col rounded-[10px] border border-line bg-surface transition-[box-shadow,transform] duration-150 ease-out active:cursor-grabbing ${compact ? "gap-1.5 p-2.5" : "gap-2 p-3"} ${
+      className={`group flex cursor-grab flex-col rounded-[10px] border transition-[box-shadow,transform] duration-150 ease-out active:cursor-grabbing ${compact ? "gap-1.5 p-2.5" : "gap-2 p-3"} ${
+        overdue ? "border-[#F0B8AD] bg-[#FFF6F4] shadow-[inset_3px_0_0_#B42318]" : "border-line bg-surface"
+      } ${
         overlay ? "rotate-[1.5deg] shadow-[0_12px_28px_rgba(15,26,28,.18)]" : "hover:-translate-y-px hover:shadow-[0_4px_14px_rgba(15,26,28,.08)]"
       } ${settled ? "animate-settle" : ""}`}
     >
@@ -91,6 +94,8 @@ export function LeadCard({ lead, now, density, settled, overlay }: Props) {
           {overdue && " · overdue"}
         </span>
       </div>
+
+      <LeadTaskLines leadId={lead.id} now={now.getTime()} max={compact ? 1 : 2} />
     </article>
   );
 }
