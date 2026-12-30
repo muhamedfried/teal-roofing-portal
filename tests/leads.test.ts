@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BOARD_STATUSES, CLOSED_STATUSES, CLOSER_STATUSES, OPEN_STATUSES, SETTER_STATUSES, groupOf } from "@/config/statuses";
 import { toLead, toRowPatch, type LeadRow } from "@/data/leads";
-import { alertsFor, daysInStatus, isOverdue, needsClaimFollowUp } from "@/domain/rules/alerts";
+import { alertsFor, daysInStatus, daysSinceUpdate, isOverdue, needsClaimFollowUp } from "@/domain/rules/alerts";
 import { fromLocalInput, toLocalInput } from "@/lib/format";
 
 const now = new Date("2026-12-14T18:00:00Z");
@@ -96,6 +96,21 @@ describe("alerts", () => {
     const at = (days: number) => toLead(row({ closer_status: "Supplement", closer_status_changed_at: new Date(now.getTime() - days * 86400000).toISOString() }));
     expect(isOverdue(at(2), now)).toBe(false);
     expect(isOverdue(at(3), now)).toBe(true);
+  });
+  it("posting in the activity resets the overdue clock, like a status change", () => {
+    const ago = (days: number) => new Date(now.getTime() - days * 86400000).toISOString();
+    const quiet = toLead(row({ closer_status: "Supplement", closer_status_changed_at: ago(10) } as Partial<LeadRow>));
+    const posted = toLead(row({ closer_status: "Supplement", closer_status_changed_at: ago(10), last_activity_at: ago(1) } as Partial<LeadRow>));
+    const oldPost = toLead(row({ closer_status: "Supplement", closer_status_changed_at: ago(2), last_activity_at: ago(9) } as Partial<LeadRow>));
+    expect(isOverdue(quiet, now)).toBe(true);
+    expect(daysSinceUpdate(posted, now)).toBe(1);
+    expect(daysInStatus(posted, now)).toBe(10);
+    expect(isOverdue(posted, now)).toBe(false);
+    // An older message never makes the clock older than the last status change.
+    expect(daysSinceUpdate(oldPost, now)).toBe(2);
+    // The claim # follow-up resets too.
+    const signed = toLead(row({ last_activity_at: ago(0) } as Partial<LeadRow>));
+    expect(needsClaimFollowUp(signed, now)).toBe(false);
   });
 });
 

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useDraggable } from "@dnd-kit/core";
-import { daysInStatus, isOverdue, needsClaimFollowUp } from "@/domain/rules/alerts";
+import { daysSinceUpdate, isOverdue, needsClaimFollowUp } from "@/domain/rules/alerts";
 import type { Lead } from "@/domain/types";
 
 export type CardDensity = "comfortable" | "compact";
@@ -42,7 +42,7 @@ export function DraggableLeadCard(props: Props) {
 }
 
 export function LeadCard({ lead, now, density, settled, overlay }: Props) {
-  const days = daysInStatus(lead, now);
+  const days = daysSinceUpdate(lead, now);
   const overdue = isOverdue(lead, now);
   const claimDue = needsClaimFollowUp(lead, now);
   const compact = density === "compact";
@@ -86,7 +86,7 @@ export function LeadCard({ lead, now, density, settled, overlay }: Props) {
           {initials(lead.closer)}
         </span>
         <span className="min-w-0 flex-1 truncate text-xs text-[#3E4C4F]">{lead.closer ?? "No closer"}</span>
-        <span className={`text-xs tabular-nums ${overdue ? "font-semibold text-[#B42318]" : "text-muted"}`} title={`${days} days in ${lead.closerStatus ?? lead.setterStatus}`}>
+        <span className={`text-xs tabular-nums ${overdue ? "font-semibold text-[#B42318]" : "text-muted"}`} title={`Last update ${days} day${days === 1 ? "" : "s"} ago (status change or activity)`}>
           {days === 0 ? "Today" : `${days}d`}
           {overdue && " · overdue"}
         </span>

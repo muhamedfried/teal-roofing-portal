@@ -64,6 +64,8 @@ export type Lead = {
   files: LeadFile[];
   setterStatusChangedAt: string;
   closerStatusChangedAt: string | null;
+  /** When someone last posted a message or reply in the lead's activity. Resets the overdue clock. */
+  lastActivityAt?: string | null;
   createdAt: string;
   updatedAt: string;
 };

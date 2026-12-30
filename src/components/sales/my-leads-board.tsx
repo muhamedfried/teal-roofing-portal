@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { MY_LEADS_COLUMNS, myLeadsColumnOf } from "@/config/statuses";
+import { groupOf, MY_LEADS_COLUMNS, myLeadsColumnOf, SETTER_STATUS_COLOR, type CloserStatus, type SetterStatus } from "@/config/statuses";
 import { initials } from "@/components/pipeline/lead-card";
 import { TopScrollbar, useCardsThatFit, useFitHeight } from "@/components/pipeline/board-layout";
 import { listMyLeads, type SetterLead } from "@/data/sales";
@@ -27,7 +27,7 @@ export function MyLeadsBoard({ userId }: { userId: string }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const rowRef = useRef<HTMLDivElement>(null);
   const height = useFitHeight(rowRef);
-  const previous = useRef<Map<string, string> | null>(columnsById(memory.get(userId)));
+  const previous = useRef<Map<string, string> | null>(statusById(memory.get(userId)));
 
   const load = useCallback(async () => {
     try {
@@ -35,13 +35,13 @@ export function MyLeadsBoard({ userId }: { userId: string }) {
       // A card whose status changed since the last check gets a "Moved" badge for a moment.
       const before = previous.current;
       if (before) {
-        const changed = next.filter((l) => before.has(l.id) && before.get(l.id) !== myLeadsColumnOf(l.status)).map((l) => l.id);
+        const changed = next.filter((l) => before.has(l.id) && before.get(l.id) !== statusKey(l)).map((l) => l.id);
         if (changed.length) {
           const until = Date.now() + MOVED_FOR_MS;
           setMoved((m) => ({ ...m, ...Object.fromEntries(changed.map((id) => [id, until])) }));
         }
       }
-      previous.current = columnsById(next);
+      previous.current = statusById(next);
       remember(userId, next);
       setLeads(next);
       setError(null);
@@ -56,7 +56,7 @@ export function MyLeadsBoard({ userId }: { userId: string }) {
       const stored = readStored(userId);
       if (stored) {
         memory.set(userId, stored);
-        previous.current = columnsById(stored);
+        previous.current = statusById(stored);
         const t = setTimeout(() => setLeads((cur) => cur ?? stored), 0);
         return () => clearTimeout(t);
       }
@@ -100,7 +100,7 @@ export function MyLeadsBoard({ userId }: { userId: string }) {
   const columns = useMemo(() => {
     const by = new Map<string, SetterLead[]>();
     for (const l of shown) {
-      const name = myLeadsColumnOf(l.status);
+      const name = myLeadsColumnOf(l.status, l.closerStatus);
       by.set(name, [...(by.get(name) ?? []), l]);
     }
     return MY_LEADS_COLUMNS.map((c) => ({ ...c, leads: by.get(c.name) ?? [] }));
@@ -128,7 +128,7 @@ export function MyLeadsBoard({ userId }: { userId: string }) {
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search name, address or phone" className="min-w-0 flex-1 bg-transparent text-[14px] text-ink outline-none placeholder:text-[#A3AFB1]" />
         </label>
         <Link
-          href="/sales"
+          href="/sales/add"
           className="flex h-11 items-center gap-2 rounded-xl bg-brand px-4 text-[14px] font-semibold text-white shadow-[0_6px_16px_rgba(11,127,128,.25)] hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
         >
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
@@ -179,8 +179,19 @@ export function MyLeadsBoard({ userId }: { userId: string }) {
   );
 }
 
-function columnsById(leads: SetterLead[] | undefined | null): Map<string, string> | null {
-  return leads ? new Map(leads.map((l) => [l.id, myLeadsColumnOf(l.status)])) : null;
+/** Changes whenever the lead's status changes, on the setter or the closer side. */
+function statusKey(l: SetterLead): string {
+  return `${l.status}|${l.closerStatus ?? ""}`;
+}
+
+function statusById(leads: SetterLead[] | undefined | null): Map<string, string> | null {
+  return leads ? new Map(leads.map((l) => [l.id, statusKey(l)])) : null;
+}
+
+/** The status to show on a card: where the job is once signed, otherwise the exact setter status. */
+export function cardStatus(l: Pick<SetterLead, "status" | "closerStatus">): { label: string; color: string } {
+  if (l.closerStatus) return { label: l.closerStatus, color: groupOf(l.closerStatus as CloserStatus)?.color ?? "#5B6B6E" };
+  return { label: l.status, color: SETTER_STATUS_COLOR[l.status as SetterStatus] ?? "#5B6B6E" };
 }
 
 function Column({
@@ -268,8 +279,19 @@ function Column({
   );
 }
 
+function StatusChip({ lead }: { lead: SetterLead }) {
+  const st = cardStatus(lead);
+  return (
+    <span className="flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold" style={{ background: `color-mix(in srgb, ${st.color} 12%, white)`, color: `color-mix(in srgb, ${st.color} 85%, #0F1A1C)` }}>
+      <span aria-hidden="true" className="h-1.5 w-1.5 flex-none rounded-full" style={{ background: st.color }} />
+      <span className="sr-only">Status: </span>
+      <span className="truncate">{st.label}</span>
+    </span>
+  );
+}
+
 function LeadCard({ lead, color, moved, delay, hidden }: { lead: SetterLead; color: string; moved: boolean; delay: number; hidden: boolean }) {
-  const scheduled = myLeadsColumnOf(lead.status) === "Inspection Scheduled";
+  const scheduled = myLeadsColumnOf(lead.status, lead.closerStatus) === "Inspection Scheduled";
   const when = scheduled && lead.inspectionAt ? new Date(lead.inspectionAt).toLocaleString("en-US", { timeZone: "America/Chicago", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).replace(",", " ·") : null;
   return (
     <li aria-hidden={hidden || undefined} style={{ animationDelay: `${delay}ms` }} className={`${hidden ? "invisible" : ""} motion-safe:animate-step-in`}>
@@ -314,6 +336,9 @@ function LeadCard({ lead, color, moved, delay, hidden }: { lead: SetterLead; col
                 {lead.phone}
               </span>
             )}
+          </span>
+          <span className="mt-1 flex flex-wrap items-center gap-1.5">
+            <StatusChip lead={lead} />
             {when && <span className="ml-auto whitespace-nowrap rounded-full bg-[#E3F1F1] px-2 py-0.5 text-[11px] font-semibold text-brand-ink">{when}</span>}
           </span>
         </span>

@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { requireAccess } from "@/lib/auth/session";
-import { NewLeadForm } from "@/components/sales/new-lead-form";
+import { KpiHome } from "@/components/sales/kpi-home";
 
-export const metadata: Metadata = { title: "Add a lead · Teal Roofing" };
+export const metadata: Metadata = { title: "KPIs · Teal Roofing" };
 
+/** The setter portal's home page: the setter's KPIs and the leaderboard. */
 export default async function Page() {
-  const user = await requireAccess("/sales");
+  await requireAccess("/sales");
   return (
-    <main className="px-4 pb-16 pt-8 sm:px-8 sm:pt-12">
-      <NewLeadForm setterName={user.fullName || user.email} />
+    <main className="px-4 pb-16 pt-6 sm:px-8 sm:pt-8">
+      <KpiHome />
     </main>
   );
 }

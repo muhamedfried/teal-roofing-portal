@@ -100,20 +100,28 @@ export const SETTER_STATUS_COLOR: Record<SetterStatus, string> = {
 };
 
 /**
- * The setter's "My leads" board groups the setter statuses into a few columns.
+ * The setter's "My leads" board groups the statuses into a few columns.
  * Display only: the statuses in the database stay as they are.
  * A lead at "Inspection Ran" stays under Inspection Scheduled until it has an outcome.
+ * A signed job that later gets Cancelled or Denied moves to the Cancelled column.
  */
 export const MY_LEADS_COLUMNS = [
-  { name: "Inspection Scheduled", color: "#0B7F80", statuses: ["New Leads", "Inspection Set", "Inspection Scheduled", "Inspection Ran"] },
-  { name: "Needs Reschedule", color: "#D97706", statuses: ["Needs Reschedule", "No Show", "No Answer"] },
-  { name: "Contingency Signed", color: "#16A34A", statuses: ["Contingency Signed"] },
-  { name: "No Damage", color: "#64748B", statuses: ["No Damage Found"] },
-  { name: "Not Interested", color: "#8E9B9D", statuses: ["Not Interested", "Dead Lead"] },
-] as const satisfies readonly { name: string; color: string; statuses: readonly SetterStatus[] }[];
+  { name: "Inspection Scheduled", color: "#0B7F80", statuses: ["New Leads", "Inspection Set", "Inspection Scheduled", "Inspection Ran"], closerStatuses: [] },
+  { name: "Needs Reschedule", color: "#D97706", statuses: ["Needs Reschedule", "No Show", "No Answer"], closerStatuses: [] },
+  { name: "Contingency Signed", color: "#16A34A", statuses: ["Contingency Signed"], closerStatuses: [] },
+  { name: "No Damage", color: "#64748B", statuses: ["No Damage Found"], closerStatuses: [] },
+  { name: "Not Interested", color: "#8E9B9D", statuses: ["Not Interested", "Dead Lead"], closerStatuses: [] },
+  { name: "Cancelled", color: "#C2410C", statuses: [], closerStatuses: ["Cancelled", "Denied"] },
+] as const satisfies readonly { name: string; color: string; statuses: readonly SetterStatus[]; closerStatuses: readonly CloserStatus[] }[];
 
-/** Which My leads column a setter status shows under. */
-export function myLeadsColumnOf(status: string): (typeof MY_LEADS_COLUMNS)[number]["name"] {
+export type MyLeadsColumn = (typeof MY_LEADS_COLUMNS)[number]["name"];
+
+/** Which My leads column a lead shows under: Cancelled when its job was cancelled or denied, otherwise by its setter status. */
+export function myLeadsColumnOf(status: string, closerStatus?: string | null): MyLeadsColumn {
+  if (closerStatus) {
+    const byJob = MY_LEADS_COLUMNS.find((c) => (c.closerStatuses as readonly string[]).includes(closerStatus));
+    if (byJob) return byJob.name;
+  }
   return (MY_LEADS_COLUMNS.find((c) => (c.statuses as readonly string[]).includes(status)) ?? MY_LEADS_COLUMNS[0]).name;
 }
 

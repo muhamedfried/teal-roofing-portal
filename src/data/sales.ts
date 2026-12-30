@@ -86,6 +86,8 @@ export type SetterLead = {
   /** Street and city only, for the short line on a card. */
   place: string;
   status: string;
+  /** Where the job is once signed (the closer's status); null before that. */
+  closerStatus: string | null;
   /** The newest setter note, if any. */
   note: string | null;
   inspectionAt: string | null;
@@ -102,6 +104,7 @@ type SetterLeadRow = {
   state: string | null;
   zip: string | null;
   setter_status: string;
+  closer_status?: string | null;
   setter_notes: { text?: string; at?: string }[] | null;
   inspection_at: string | null;
   created_at: string;
@@ -119,6 +122,7 @@ export function toSetterLead(r: SetterLeadRow): SetterLead {
     address: [r.street, cityLine].filter(Boolean).join(", "),
     place: [r.street, r.city].filter(Boolean).join(", "),
     status: r.setter_status,
+    closerStatus: r.closer_status ?? null,
     note: newest?.text?.trim() ?? null,
     inspectionAt: r.inspection_at,
     createdAt: r.created_at,
@@ -129,7 +133,7 @@ export function toSetterLead(r: SetterLeadRow): SetterLead {
 export async function listMyLeads(sb: SupabaseClient): Promise<SetterLead[]> {
   const { data, error } = await sb
     .from("leads")
-    .select("id, lead_number, name, phone, street, city, state, zip, setter_status, setter_notes, inspection_at, created_at")
+    .select("id, lead_number, name, phone, street, city, state, zip, setter_status, closer_status, setter_notes, inspection_at, created_at")
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return ((data ?? []) as SetterLeadRow[]).map(toSetterLead);

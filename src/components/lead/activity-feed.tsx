@@ -86,7 +86,7 @@ function useMentionTargets() {
 /** The Activity tab: every action on the job, plus messages with @mentions and replies. */
 /** `readOnly`: the list without the message box or Reply (setters read a lead's activity, they don't post). */
 export function ActivityFeed({ lead, highlight, readOnly = false }: { lead: Lead; highlight: string | null; readOnly?: boolean }) {
-  const { notify, now, viewer } = useLeads();
+  const { notify, now, viewer, replaceLead } = useLeads();
   const { activity, markLeadRead, items: notes } = useNotifications();
   const { items, failed, retry, add } = useActivity(lead.id);
   const targets = useMentionTargets();
@@ -121,6 +121,8 @@ export function ActivityFeed({ lead, highlight, readOnly = false }: { lead: Lead
   const send = async (text: string, parentId: string | null): Promise<boolean> => {
     try {
       add(await activity.post(lead.id, text, parentId, mentionedIds(text, targets)));
+      // Posting resets the overdue clock (the database records it too); show that right away.
+      replaceLead({ ...lead, lastActivityAt: new Date().toISOString() });
       if (parentId) setReplyTo(null);
       return true;
     } catch (e) {

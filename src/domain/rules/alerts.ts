@@ -14,13 +14,27 @@ export function daysInStatus(lead: Pick<Lead, "closerStatus" | "closerStatusChan
   return daysSince(lead.closerStatus ? (lead.closerStatusChangedAt ?? lead.setterStatusChangedAt) : lead.setterStatusChangedAt, now);
 }
 
-/** Contingency signed, still no claim #, and the follow-up window has passed. */
-export function needsClaimFollowUp(lead: Lead, now: Date, cfg: AlertConfig = ALERTS): boolean {
-  return lead.closerStatus === "Contingency Signed" && !lead.claimNumber?.trim() && daysInStatus(lead, now) >= cfg.claimFollowUpEveryDays;
+/**
+ * Days since the lead was last updated: its status changed, or someone posted in its activity,
+ * whichever is newer. This is the overdue clock: posting a message resets it like a status change.
+ */
+export function daysSinceUpdate(
+  lead: Pick<Lead, "closerStatus" | "closerStatusChangedAt" | "setterStatusChangedAt" | "lastActivityAt">,
+  now: Date,
+): number {
+  const status = lead.closerStatus ? (lead.closerStatusChangedAt ?? lead.setterStatusChangedAt) : lead.setterStatusChangedAt;
+  const last = lead.lastActivityAt && lead.lastActivityAt > status ? lead.lastActivityAt : status;
+  return daysSince(last, now);
 }
 
+/** Contingency signed, still no claim #, and no update for the follow-up window. */
+export function needsClaimFollowUp(lead: Lead, now: Date, cfg: AlertConfig = ALERTS): boolean {
+  return lead.closerStatus === "Contingency Signed" && !lead.claimNumber?.trim() && daysSinceUpdate(lead, now) >= cfg.claimFollowUpEveryDays;
+}
+
+/** An active job with no status change and no activity posted for too long. */
 export function isStuck(lead: Lead, now: Date, cfg: AlertConfig = ALERTS): boolean {
-  return isActive(lead.closerStatus) && daysInStatus(lead, now) >= cfg.stuckAfterDays;
+  return isActive(lead.closerStatus) && daysSinceUpdate(lead, now) >= cfg.stuckAfterDays;
 }
 
 export type LeadAlert = { kind: "claim_follow_up" | "stuck"; severity: "high" | "medium"; lead: Lead };
@@ -33,7 +47,7 @@ export function alertsFor(leads: Lead[], now: Date, cfg: AlertConfig = ALERTS): 
     else if (isStuck(lead, now, cfg)) out.push({ kind: "stuck", severity: "medium", lead });
   }
   const rank = { high: 0, medium: 1 } as const;
-  return out.sort((a, b) => rank[a.severity] - rank[b.severity] || daysInStatus(b.lead, now) - daysInStatus(a.lead, now));
+  return out.sort((a, b) => rank[a.severity] - rank[b.severity] || daysSinceUpdate(b.lead, now) - daysSinceUpdate(a.lead, now));
 }
 
 export function isOverdue(lead: Lead, now: Date, cfg: AlertConfig = ALERTS): boolean {

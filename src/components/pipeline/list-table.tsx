@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { CLOSER_STATUSES, groupOf } from "@/config/statuses";
-import { daysInStatus, isOverdue } from "@/domain/rules/alerts";
+import { daysSinceUpdate, isOverdue } from "@/domain/rules/alerts";
 import type { Lead } from "@/domain/types";
 import { fullDate, relative } from "@/lib/format";
 import { useLeads } from "@/components/leads/leads-provider";
@@ -19,12 +19,12 @@ export function ListTable({ leads, loading }: { leads: Lead[]; loading: boolean 
       switch (sort.col) {
         case "name": return l.name;
         case "address": return `${l.city ?? ""} ${l.street ?? ""}`;
-        case "status": return (l.closerStatus ? CLOSER_STATUSES.indexOf(l.closerStatus) : 99) * 1000 - daysInStatus(l, now);
+        case "status": return (l.closerStatus ? CLOSER_STATUSES.indexOf(l.closerStatus) : 99) * 1000 - daysSinceUpdate(l, now);
         case "next": return l.nextStep ?? "";
         case "setter": return l.setter ?? "";
         case "closer": return l.closer ?? "";
         case "carrier": return l.carrier ?? "";
-        case "days": return daysInStatus(l, now);
+        case "days": return daysSinceUpdate(l, now);
         case "updated": return l.updatedAt;
       }
     };
@@ -42,7 +42,7 @@ export function ListTable({ leads, loading }: { leads: Lead[]; loading: boolean 
     { key: "carrier", label: "Carrier", width: "10%" },
     { key: "closer", label: "Closer", width: "10%" },
     { key: "setter", label: "Setter", width: "10%" },
-    { key: "days", label: "In status", width: "5%", align: "right" },
+    { key: "days", label: "Idle", width: "5%", align: "right" },
     { key: "updated", label: "Updated", width: "4%", align: "right" },
   ];
 
@@ -96,7 +96,7 @@ export function ListTable({ leads, loading }: { leads: Lead[]; loading: boolean 
           )}
           {!loading &&
             rows.map((l) => {
-              const days = daysInStatus(l, now);
+              const days = daysSinceUpdate(l, now);
               const overdue = isOverdue(l, now);
               return (
                 <tr key={l.id} className="hover:bg-[#F8FAFA]">

@@ -18,7 +18,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`}>
+    // Browser extensions (Speechify, Grammarly…) add attributes to <html> before React loads;
+    // this stops those from showing up as a hydration error. It only applies to this one tag.
+    <html lang="en" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full font-sans">{children}</body>
     </html>
   );

@@ -14,7 +14,7 @@ import { NotesActivity } from "@/components/lead/notes-card";
 const TZ = "America/Chicago";
 
 /**
- * One lead, as a setter sees it: the lead's status in a line, the homeowner's details, the closer,
+ * One lead, as a setter sees it: the lead's progress in a line, the homeowner's details, the inspection and closer,
  * and the same Notes & activity as ops. Setters can add setter notes; everything else is read-only.
  * No money or invoices here (those are for owners and ops).
  */
@@ -89,7 +89,7 @@ export function SetterLeadProfile({ number }: { number: string }) {
   }
   if (!lead) return <Skeleton number={number} />;
 
-  const column = MY_LEADS_COLUMNS.find((c) => c.name === myLeadsColumnOf(lead.setterStatus))!;
+  const column = MY_LEADS_COLUMNS.find((c) => c.name === myLeadsColumnOf(lead.setterStatus, lead.closerStatus))!;
   const phoneDigits = (lead.phone ?? "").replace(/\D/g, "").slice(-10);
   const address = [lead.street, lead.city, [lead.state, lead.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const inspection = lead.inspectionAt ? inspectionLabel(lead.inspectionAt) : null;
@@ -169,26 +169,10 @@ export function SetterLeadProfile({ number }: { number: string }) {
               <Field label="Inspection">{inspection ?? <Missing text="Not booked" />}</Field>
               <Field label="Closer">{lead.closer ?? <Missing text="Not assigned" />}</Field>
               <Field label="Setter">{lead.setter ?? "—"}</Field>
-              <Field label="Lead source">{lead.leadSource ?? "—"}</Field>
               <Field label="Added">{fullDate(lead.createdAt)}</Field>
-              {lead.photosUrl && (
-                <Field label="Photos">
-                  <a href={lead.photosUrl} target="_blank" rel="noreferrer" className="text-brand-ink hover:underline">
-                    Open in CompanyCam ↗
-                  </a>
-                </Field>
-              )}
             </dl>
           </Card>
 
-          {(lead.carrier || lead.claimNumber) && (
-            <Card title="Insurance">
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-4 text-[13px] sm:grid-cols-2">
-                <Field label="Carrier">{lead.carrier ?? "—"}</Field>
-                <Field label="Claim number">{lead.claimNumber ?? "—"}</Field>
-              </dl>
-            </Card>
-          )}
         </div>
 
         <NotesActivity lead={lead} onChange={apply} canAdd={(kind) => kind === "setter"} readOnlyActivity />

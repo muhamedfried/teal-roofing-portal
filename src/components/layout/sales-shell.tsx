@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { signOut } from "@/app/login/actions";
 import { clearMyLeadsCache } from "@/components/sales/my-leads-cache";
+import { BarMotto, SidebarMotto } from "@/components/layout/motto";
 
 export type SalesViewer = { name: string; email: string; role: string };
 
@@ -26,7 +27,7 @@ export function SalesShell({ viewer, children }: { viewer: SalesViewer; children
 
   return (
     <div className="flex min-h-dvh bg-canvas">
-      <Sidebar viewer={viewer} className="hidden lg:flex" />
+      <Sidebar viewer={viewer} className="sticky top-0 hidden h-dvh overflow-y-auto lg:flex" />
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <button type="button" aria-label="Close menu" onClick={() => setOpenOn(null)} className="absolute inset-0 bg-ink/40" />
@@ -50,6 +51,7 @@ export function SalesShell({ viewer, children }: { viewer: SalesViewer; children
           </span>
           <span className="font-bold">Teal Roofing</span>
         </div>
+        <BarMotto hideAt="lg" />
         {children}
       </div>
     </div>
@@ -86,7 +88,19 @@ function Sidebar({ viewer, className = "", onClose }: { viewer: SalesViewer; cla
             pathname === "/sales" ? "bg-[#1F3033] font-semibold text-white" : "text-[#DCE4E4] hover:bg-[#1C2A2D]"
           }`}
         >
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={pathname === "/sales" ? "text-brand-bright" : ""}>
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={pathname === "/sales" ? "text-brand-bright" : ""}>
+            <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+          </svg>
+          <span className="flex-1">KPIs</span>
+        </Link>
+        <Link
+          href="/sales/add"
+          aria-current={pathname === "/sales/add" ? "page" : undefined}
+          className={`flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 focus-visible:ring-2 focus-visible:ring-brand-bright ${
+            pathname === "/sales/add" ? "bg-[#1F3033] font-semibold text-white" : "text-[#DCE4E4] hover:bg-[#1C2A2D]"
+          }`}
+        >
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className={pathname === "/sales/add" ? "text-brand-bright" : ""}>
             <path d="M12 5v14M5 12h14" />
           </svg>
           <span className="flex-1">Add a lead</span>
@@ -121,7 +135,9 @@ function Sidebar({ viewer, className = "", onClose }: { viewer: SalesViewer; cla
         </Link>
       </nav>
 
-      <div className="mt-auto flex items-center gap-2.5 border-t border-[#23363A] px-2 pt-3">
+      <SidebarMotto />
+
+      <div className="-mt-2 flex items-center gap-2.5 border-t border-[#23363A] px-2 pt-3">
         <span className="flex h-9 w-9 flex-none items-center justify-center rounded-full bg-brand text-[13px] font-semibold text-white">{initialsOf(viewer.name || viewer.email)}</span>
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[13px] font-semibold text-white" title={viewer.email}>

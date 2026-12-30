@@ -15,6 +15,7 @@ import { useInvoices } from "./use-invoices";
 import { invoiceStepFor } from "@/data/invoices";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { alertsFor } from "@/domain/rules/alerts";
+import { TasksCard } from "@/components/tasks/tasks-card";
 
 export function LeadProfile({ number }: { number: string }) {
   const { leads, api, replaceLead, moveLead, notify } = useLeads();
@@ -211,6 +212,7 @@ export function LeadProfile({ number }: { number: string }) {
           <FilesCard lead={lead} onChange={apply} invoices={invoices} />
         </div>
         <div className="flex min-w-0 flex-col gap-4">
+          <TasksCard lead={lead} />
           <InsuranceCard lead={lead} onEdit={() => setEditing(true)} />
           <FinancialsCard />
           <AlertsCard lead={lead} />

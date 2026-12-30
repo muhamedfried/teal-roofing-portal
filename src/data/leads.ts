@@ -45,6 +45,7 @@ export type LeadRow = {
   files: FileRow[] | null;
   setter_status_changed_at: string;
   closer_status_changed_at: string | null;
+  last_activity_at?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -118,6 +119,7 @@ export function toLead(r: LeadRow): Lead {
     files: newestFirst((r.files ?? []).map(toFile)),
     setterStatusChangedAt: r.setter_status_changed_at,
     closerStatusChangedAt: r.closer_status_changed_at,
+    lastActivityAt: r.last_activity_at ?? null,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };

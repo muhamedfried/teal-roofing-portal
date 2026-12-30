@@ -124,6 +124,13 @@ describe("My leads columns", () => {
     expect(myLeadsColumnOf("Inspection Ran")).toBe("Inspection Scheduled");
     expect(myLeadsColumnOf("No Damage Found")).toBe("No Damage");
   });
+  it("moves a signed job that was cancelled or denied to the Cancelled column", async () => {
+    const { myLeadsColumnOf } = await import("@/config/statuses");
+    expect(myLeadsColumnOf("Contingency Signed", "Cancelled")).toBe("Cancelled");
+    expect(myLeadsColumnOf("Contingency Signed", "Denied")).toBe("Cancelled");
+    expect(myLeadsColumnOf("Contingency Signed", "Installed")).toBe("Contingency Signed");
+    expect(myLeadsColumnOf("Contingency Signed", null)).toBe("Contingency Signed");
+  });
 });
 
 describe("public setter link", () => {
@@ -134,5 +141,14 @@ describe("public setter link", () => {
     expect(isOpenPath("/sales")).toBe(false);
     expect(isOpenPath("/sales/leads")).toBe(false);
     expect(isPublicPath("/s/abc")).toBe(false);
+  });
+});
+
+describe("status on My leads cards", () => {
+  it("shows where the job is once signed, otherwise the exact setter status", async () => {
+    const { cardStatus } = await import("@/components/sales/my-leads-board");
+    expect(cardStatus({ status: "Contingency Signed", closerStatus: "Adjuster Met Waiting" })).toEqual({ label: "Adjuster Met Waiting", color: "#2563EB" });
+    expect(cardStatus({ status: "No Show", closerStatus: null })).toEqual({ label: "No Show", color: "#C2410C" });
+    expect(cardStatus({ status: "No Damage Found", closerStatus: null }).label).toBe("No Damage Found");
   });
 });

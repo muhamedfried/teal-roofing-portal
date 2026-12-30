@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { ALERTS } from "@/config/alerts";
 import { isClosed, STAGES, stageIndexOf } from "@/config/statuses";
-import { daysInStatus, daysSince, isStuck, needsClaimFollowUp } from "@/domain/rules/alerts";
+import { daysInStatus, daysSince, daysSinceUpdate, isStuck, needsClaimFollowUp } from "@/domain/rules/alerts";
 import type { Lead } from "@/domain/types";
 import { useLeads } from "@/components/leads/leads-provider";
 import { Card } from "./card";
@@ -158,6 +158,7 @@ export function AlertsCard({ lead }: { lead: Lead }) {
   const claimDue = needsClaimFollowUp(lead, now);
   const stuck = isStuck(lead, now);
   const days = daysInStatus(lead, now);
+  const idle = daysSinceUpdate(lead, now);
   const status = lead.closerStatus ?? lead.setterStatus;
 
   return (
@@ -174,12 +175,14 @@ export function AlertsCard({ lead }: { lead: Lead }) {
       </dl>
       <p className={`rounded-lg px-3 py-2.5 text-xs ${claimDue || stuck ? "bg-[#FFF4E0] text-[#6E4100]" : "bg-success-soft text-success"}`}>
         {stuck
-          ? `${days} days in ${status}. At ${ALERTS.stuckAfterDays} days or more it shows in Needs attention.`
+          ? `No update in ${idle} days. At ${ALERTS.stuckAfterDays} days or more it shows in Needs attention. Change the status or post in the activity to reset it.`
           : claimDue
-            ? "Contingency signed and no claim number yet."
-            : days === 0
-              ? `Moved to ${status} today.`
-              : `${days} day${days === 1 ? "" : "s"} in ${status}. Nothing is overdue.`}
+            ? "Contingency signed and no claim number yet. Post a follow-up in the activity to reset it."
+            : idle === 0
+              ? days === 0
+                ? `Moved to ${status} today.`
+                : `Updated today. ${days} day${days === 1 ? "" : "s"} in ${status}. Nothing is overdue.`
+              : `Last update ${idle} day${idle === 1 ? "" : "s"} ago. Nothing is overdue.`}
       </p>
       <p className="text-xs text-muted">Alert timings are adjustable by an admin.</p>
     </Card>
